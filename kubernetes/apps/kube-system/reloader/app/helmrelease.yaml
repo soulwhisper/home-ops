@@ -12,3 +12,5 @@ spec:
 
   values:
     fullnameOverride: *name
+    reloader:
+      reloadStrategy: annotations
