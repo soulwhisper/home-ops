@@ -40,7 +40,7 @@ services:
   # Write the pre-registered SOPS identity before starting the runner.
   forgejo-runner:
     # renovate: datasource=docker depName=code.forgejo.org/forgejo/runner
-    image: "code.forgejo.org/forgejo/runner:13.2.2"
+    image: "code.forgejo.org/forgejo/runner:13.3.0"
     container_name: "forgejo-runner"
     restart: "unless-stopped"
     working_dir: "/data"
