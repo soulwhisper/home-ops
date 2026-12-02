@@ -86,7 +86,6 @@ services:
     env_file:
       - hindsight.sops.env
     environment:
-      - "HINDSIGHT_API_LLM_MODEL=agent"
       - "HINDSIGHT_API_WORKER_ID=hindsight"
       - "HINDSIGHT_API_VECTOR_EXTENSION=pgvector"
       - "HINDSIGHT_API_TEXT_SEARCH_EXTENSION=pgroonga"
