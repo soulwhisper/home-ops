@@ -9,7 +9,6 @@ services:
     user: "1026:100"
     env_file:
       - homepage.sops.env
-      - homepage-hermes.sops.env
     environment:
       - "HOSTNAME=10.10.0.100"
       - "PORT=8300"
