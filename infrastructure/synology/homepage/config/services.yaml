@@ -64,6 +64,8 @@
           type: customapi
           url: http://10.10.0.200:9119/api/status
           refreshInterval: 30000
+          headers:
+            X-Hermes-Session-Token: '{{HOMEPAGE_VAR_HERMES_SESSION_TOKEN}}'
           mappings:
             - {field: version, label: Version}
             - {field: gateway_state, label: Gateway}
