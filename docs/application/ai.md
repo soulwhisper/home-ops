@@ -102,9 +102,9 @@ There is no cloud fallback — the studio is a deliberate SPOF.
 MCP has no open route (see MCP Backend).
 
 
-Lane-fit guidance: `omni` covers everything fidelity-sensitive: summarization, compression, session search, memory writes, OCR/vision, plus classification, tagging, title/routing decisions and short structured extraction. `agent` for AI-ops automation: alert RCA, ScheduledHealthChecks, MCP batch tool workloads. `persona` for identity-bound RP/persona chat; `uncensored` for open-ended human chat without a fixed persona.
+Lane-fit guidance: `omni` covers everything fidelity-sensitive: summarization, compression, session search, OCR/vision, plus classification, tagging, title/routing decisions and short structured extraction. `agent` for Hindsight memory and AI-ops automation: alert RCA, ScheduledHealthChecks, MCP batch tool workloads. `persona` for identity-bound RP/persona chat; `uncensored` for open-ended human chat without a fixed persona.
 
-`omni` uses **MiniCPM-O-4.5** (Apache-2.0, 9B omni: Qwen3-8B backbone + vision/audio encoders; OpenCompass 77.6, OCRBench 876) served on the studio (studio id `minicpm-o-4.5`, ~7 GB at MLX 4bit). All `fast`/`memory`/`vision` consumers (firecrawl, hindsight memory, trendradar digest) use `omni`. Not on omni: `agent` (automation main brain), `persona` (identity-bound RP), `uncensored` (open chat), embeddings/reranker (studio ids `qwen3-embedding-0.6b`/`qwen3-reranker-0.6b`). ASR: no deployment — no current consumer; when one appears, pick a lane deliberately.
+`omni` uses **MiniCPM-O-4.5** (Apache-2.0, 9B omni: Qwen3-8B backbone + vision/audio encoders; OpenCompass 77.6, OCRBench 876) served on the studio (studio id `minicpm-o-4.5`, ~7 GB at MLX 4bit). Firecrawl and trendradar digest use `omni`; Hindsight memory uses `agent`. Not on omni: `agent` (automation main brain), `persona` (identity-bound RP), `uncensored` (open chat), embeddings/reranker (studio ids `qwen3-embedding-0.6b`/`qwen3-reranker-0.6b`). ASR: no deployment — no current consumer; when one appears, pick a lane deliberately.
 
 ### Intranet exposure
 
@@ -123,7 +123,7 @@ TLS terminates at kgateway (cert-manager `noirprime-com-tls`, wildcard `*.noirpr
 | App                  | Lane              | Model              | Notes                                                        |
 | -------------------- | ----------------- | ------------------ | ------------------------------------------------------------ |
 | robusta (holmes)     | `agent`           | Ornith-1.5-35B      | Alert RCA + ScheduledHealthChecks; 32K client context cap bounds oMLX prefill memory; temperature 0.6 per model tuning |
-| hindsight            | `omni`            | MiniCPM-o 4.5      | Extraction-dominant (single-model constraint); embeddings + reranker via gateway media routes |
+| hindsight            | `agent`           | Ornith-1.5-35B     | Memory extraction and reflection; embeddings + reranker use their dedicated oMLX aliases |
 | firecrawl            | `omni`            | MiniCPM-o 4.5      | Batch page extraction/summarization                          |
 | trendradar           | `omni`            | MiniCPM-o 4.5      | News digest (`openai/omni`); queryable via the `search` MCP tier |
 | open-webui           | `uncensored`      | Qwen3.8-27B        | Human chat portal; search-tier MCP and OTEL traces |
@@ -224,7 +224,7 @@ All lanes run on the MacStudio inference host (`uncensored` Qwen3.8-27B, `person
 ### Hermes Agent (native, outside the cluster)
 
 Archived from the cluster in 2026-11: the homelab runs exactly one Hermes, the
-native instance on `nix-ops` (`nix-config` → `hermes-agent`, dashboard
+native instance on `nix-ops` (`nix-config` → `hermes-agent`, webapp
 `10.10.0.200:9119`, gateway `:8642`). Two gateways meant two Feishu websocket
 consumers, two cron tickers and two memory stores.
 
