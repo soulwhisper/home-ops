@@ -132,7 +132,6 @@ Managed by [doco-cd](https://github.com/soulwhisper/home-ops/tree/main/infrastru
 | --- | --- |
 | [Bambuddy](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/bambuddy/docker-compose.yml) | Bambu Lab 3D printer monitor |
 | [Hindsight](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/hindsight/docker-compose.yml) | AI memory service (moved out of the cluster; data lives on the NAS) |
-| [TrendRadar](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/trendradar/docker-compose.yml) | Scheduled AI news digest, Hugging Face trending models, and new-model releases |
 | [Homepage](https://github.com/soulwhisper/home-ops/tree/main/infrastructure/synology/homepage) | Standalone replacement or fallback for the cluster dashboard: same status sidebar and layout, with NAS services |
 | [Scryfall Downloader](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/scryfall-downloader/docker-compose.yaml) | Magic card and token images for Forge |
 
@@ -149,14 +148,6 @@ forward the port to untrusted networks. Git-managed config and icons are
 mounted read-only. Generated config and file logs are written to the
 container's writable layer and are lost when the container is replaced.
 No separate NAS config directory is needed.
-
-TrendRadar currently runs at <http://nas.homelab.internal:8301/> on the trusted
-LAN/VPN without Authentik while the cluster is offline. Its Kubernetes
-definition remains selected and unchanged. The NAS app and MCP containers share
-`/volume3/docker/trendradar/output`; copy `/app/output` before switching writers
-and never run both instances together. The NAS MCP listener on port `3333`
-accepts direct LAN clients; the ToolHive proxy and agentgateway allowlist
-configuration are unchanged and unavailable while the cluster is offline.
 
 ## servitor-apps — AI Infrastructure (17)
 

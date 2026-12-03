@@ -26,10 +26,6 @@ and validates `HINDSIGHT_API_TENANT_API_KEY` (sops env, one key for both REST an
 MCP, no per-consumer split). A missing or wrong key is `401`; the endpoint is
 plain HTTP on the LAN, so the NAS firewall stays as a second boundary.
 
-TrendRadar runs on the NAS without an application login. Its report UI is plain
-HTTP on `10.10.0.100:8301`; restrict it to the trusted LAN/VPN and do not forward
-that port to untrusted networks.
-
 DiceFrame has one shared owner access password and no named user accounts. Guests join games through per-game invite/share links. The password comes from the `diceframe` 1Password item (`TRPG_ACCESS_TOKEN`), so changing it in the UI is overridden on restart.
 
 ## Forward Auth (embedded outpost)
