@@ -5,6 +5,7 @@ services:
     image: "docker.io/wantcat/trendradar:6.12.0"
     container_name: "trendradar"
     restart: "unless-stopped"
+    user: "1026:100"
     env_file:
       - trendradar.sops.env
     environment:
@@ -13,11 +14,11 @@ services:
       - "IMMEDIATE_RUN=false"
       - "AI_ANALYSIS_ENABLED=true"
       - "AI_API_BASE=http://studio.homelab.internal:8000/v1"
-      - "AI_MODEL=openai/minicpm-o-4.5"
+      - "AI_MODEL=omni"
     volumes:
+      - "./config/ai_interests.txt:/app/config/ai_interests.txt:ro"
+      - "./config/ai_analysis_prompt.txt:/app/config/ai_analysis_prompt.txt:ro"
       - "./config/config.yaml:/app/config/config.yaml:ro"
       - "./config/frequency_words.txt:/app/config/frequency_words.txt:ro"
-      - "./config/ai_interests.txt:/app/config/ai_interests.txt:ro"
       - "./config/timeline.yaml:/app/config/timeline.yaml:ro"
-      - "./config/ai_analysis_prompt.txt:/app/config/ai_analysis_prompt.txt:ro"
-      - "/volume3/docker/trendradar/output:/app/output"
+      - "/volume3/docker/trendradar:/app/output"
