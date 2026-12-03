@@ -1,0 +1,26 @@
+---
+presets:
+  always_on:
+    name: "全天监控"
+    description: "全天候监控，有新增立即推送；AI 跟随报告分析。"
+    default:
+      collect: true
+      analyze: true            # AI_ANALYSIS_ENABLED=true is the master switch
+      ai_mode: "follow_report" # matches config.yaml ai_analysis.mode
+      push: true
+      report_mode: "incremental" # matches config.yaml report.mode
+      once:
+        analyze: false
+        push: false
+    periods: {}
+    day_plans:
+      all_day:
+        periods: []
+    week_map:
+      1: "all_day"
+      2: "all_day"
+      3: "all_day"
+      4: "all_day"
+      5: "all_day"
+      6: "all_day"
+      7: "all_day"
