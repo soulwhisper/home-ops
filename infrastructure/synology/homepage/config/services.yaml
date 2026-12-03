@@ -82,11 +82,6 @@
         icon: /icons/metabrainz.svg
         description: AI memory service
         siteMonitor: http://10.10.0.100:9999
-    - TrendRadar:
-        href: http://10.10.0.100:8301
-        icon: /icons/si-rss.svg
-        description: AI news and model releases
-        siteMonitor: http://10.10.0.100:8301/
     - MeshCentral:
         href: https://10.10.0.100:444
         icon: /icons/meshcentral.svg

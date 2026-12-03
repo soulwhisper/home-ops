@@ -1,56 +1,19 @@
 ---
 name: trendradar
 services:
-  app:
+  trendradar:
     image: "docker.io/wantcat/trendradar:6.12.0"
     container_name: "trendradar"
     restart: "unless-stopped"
     env_file:
       - trendradar.sops.env
     environment:
-      TZ: "Asia/Shanghai"
-      WEBSERVER_PORT: "8080"
-      RUN_MODE: "cron"
-      CRON_SCHEDULE: "0 5 * * *"
-      IMMEDIATE_RUN: "false"
-      AI_ANALYSIS_ENABLED: "true"
-      AI_API_BASE: "http://studio.homelab.internal:8000/v1"
-      AI_MODEL: "openai/minicpm-o-4.5"
-    # The report server has no application login. Keep it on the trusted LAN/VPN.
-    ports:
-      - "10.10.0.100:8301:8080/tcp"
-    volumes:
-      # Individual files preserve image-shipped defaults for uncustomized config.
-      - "./config/config.yaml:/app/config/config.yaml:ro"
-      - "./config/frequency_words.txt:/app/config/frequency_words.txt:ro"
-      - "./config/ai_interests.txt:/app/config/ai_interests.txt:ro"
-      - "./config/timeline.yaml:/app/config/timeline.yaml:ro"
-      - "./config/ai_analysis_prompt.txt:/app/config/ai_analysis_prompt.txt:ro"
-      # Copy the previous /app/output contents here before startup to retain history.
-      - "/volume3/docker/trendradar/output:/app/output"
-    tmpfs:
-      - /tmp
-    cap_drop: ["ALL"]
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: "1gb"
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=10)"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 10m
-
-  mcp:
-    image: "docker.io/wantcat/trendradar-mcp:4.2.0"
-    container_name: "trendradar-mcp"
-    restart: "unless-stopped"
-    environment:
-      TZ: "Asia/Shanghai"
-      MCP_PORT: "3333"
-    # Open WebUI retains its agentgateway allowlist; direct LAN clients bypass it.
-    ports:
-      - "10.10.0.100:3333:3333/tcp"
+      - "TZ=Asia/Shanghai"
+      - "CRON_SCHEDULE=0 5 * * *"
+      - "IMMEDIATE_RUN=false"
+      - "AI_ANALYSIS_ENABLED=true"
+      - "AI_API_BASE=http://studio.homelab.internal:8000/v1"
+      - "AI_MODEL=openai/minicpm-o-4.5"
     volumes:
       - "./config/config.yaml:/app/config/config.yaml:ro"
       - "./config/frequency_words.txt:/app/config/frequency_words.txt:ro"
@@ -58,38 +21,3 @@ services:
       - "./config/timeline.yaml:/app/config/timeline.yaml:ro"
       - "./config/ai_analysis_prompt.txt:/app/config/ai_analysis_prompt.txt:ro"
       - "/volume3/docker/trendradar/output:/app/output"
-    tmpfs:
-      - /tmp
-    cap_drop: ["ALL"]
-    security_opt:
-      - no-new-privileges:true
-    mem_limit: "1gb"
-    healthcheck:
-      test: ["CMD", "python", "-c", "import socket; s=socket.create_connection(('127.0.0.1', 3333), timeout=5); s.close()"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 30s
-
-  mcp-restarter:
-    # The MCP process grows steadily under sustained queries; restart it before the 1 GiB cap.
-    # Docker socket access is host-root equivalent and is limited to this fixed container name.
-    image: "docker.io/library/docker:29.10.1-cli-alpine3.24"
-    container_name: "trendradar-mcp-restarter"
-    restart: "unless-stopped"
-    depends_on:
-      - mcp
-    volumes:
-      - "/var/run/docker.sock:/var/run/docker.sock"
-    cap_drop: ["ALL"]
-    security_opt:
-      - no-new-privileges:true
-    command:
-      - /bin/sh
-      - -eu
-      - -c
-      - |
-        while true; do
-          sleep 86400
-          docker restart trendradar-mcp >/dev/null
-        done
