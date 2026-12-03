@@ -74,7 +74,7 @@ jobs:
       - name: Install shellcheck
         run: |
           # renovate: datasource=github-releases depName=koalaman/shellcheck
-          SHELLCHECK_VERSION="v0.11.0"
+          SHELLCHECK_VERSION="v0.12.0"
           curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz" \
             | tar -xJ -C /tmp
           sudo install -m 0755 "/tmp/shellcheck-${SHELLCHECK_VERSION}/shellcheck" /usr/local/bin/shellcheck
