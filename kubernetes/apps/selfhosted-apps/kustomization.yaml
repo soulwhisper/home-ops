@@ -10,3 +10,4 @@ resources:
   - ./firecrawl/ks.yaml
   - ./homepage/ks.yaml
   - ./searxng/ks.yaml
+  - ./trendradar/ks.yaml

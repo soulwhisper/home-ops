@@ -17,3 +17,5 @@ spec:
   dependsOn:
     - name: toolhive-config
       namespace: servitor-apps
+    - name: trendradar
+      namespace: selfhosted-apps

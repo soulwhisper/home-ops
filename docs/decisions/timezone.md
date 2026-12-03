@@ -36,6 +36,7 @@ Remove `k8tz` entirely. Timezones are owned by workloads:
 | `immich` app container | `Asia/Shanghai` | Nightly job cron uses process local time; default `00:00` would otherwise run at 08:00 CST |
 | `crafty-controller` | `Asia/Shanghai` | APScheduler uses `get_localzone()` for in-app schedules/backups |
 | `moviepilot` | `Asia/Shanghai` | Scheduler reads `TZ` into `settings.TZ`; the image also defaults to CST |
+| `trendradar` | `Asia/Shanghai` | Explicit daily `05:00` crawl; logs carry a `+08:00` offset |
 | `robusta-runner` | `Asia/Shanghai` | Ticket `Started`/`Ended` fields are user-facing presentation |
 | `robusta-operator` | `UTC` | `ScheduledHealthCheck` has no timezone field; its cron expressions are UTC |
 | `cnpg-operator` | `UTC` | `ScheduledBackup` has no timezone field; its cron expression is UTC |
@@ -73,7 +74,7 @@ timezones independently of the process timezone. MoviePilot reads `TZ` into
 
 - `vl_storage_log_max_timestamp_seconds - time()` stays below 1800.
 - `date` reports `Asia/Shanghai` in the Immich `app`, Crafty, MoviePilot,
-  and Robusta runner containers.
+  TrendRadar `app`/`mcp`, and Robusta runner containers.
 - `date` reports `UTC` in the Robusta operator and CNPG operator containers.
   For containers that inherit an image default (for example the SGCC bridge),
   verify the image contract separately instead of asserting a value here.
