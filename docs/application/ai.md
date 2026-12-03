@@ -104,7 +104,7 @@ MCP has no open route (see MCP Backend).
 
 Lane-fit guidance: `omni` covers everything fidelity-sensitive: summarization, compression, session search, OCR/vision, plus classification, tagging, title/routing decisions and short structured extraction. `agent` for Hindsight memory and AI-ops automation: alert RCA, ScheduledHealthChecks, MCP batch tool workloads. `persona` for identity-bound RP/persona chat; `uncensored` for open-ended human chat without a fixed persona.
 
-`omni` uses **MiniCPM-O-4.5** (Apache-2.0, 9B omni: Qwen3-8B backbone + vision/audio encoders; OpenCompass 77.6, OCRBench 876) served on the studio (studio id `minicpm-o-4.5`, ~7 GB at MLX 4bit). Firecrawl and trendradar digest use `omni`; Hindsight memory uses `agent`. Not on omni: `agent` (automation main brain), `persona` (identity-bound RP), `uncensored` (open chat), embeddings/reranker (studio ids `qwen3-embedding-0.6b`/`qwen3-reranker-0.6b`). ASR: no deployment — no current consumer; when one appears, pick a lane deliberately.
+`omni` uses **MiniCPM-O-4.5** (Apache-2.0, 9B omni: Qwen3-8B backbone + vision/audio encoders; OpenCompass 77.6, OCRBench 876) served on the studio (studio id `minicpm-o-4.5`, ~7 GB at MLX 4bit). Firecrawl uses the guarded `omni` gateway lane; TrendRadar calls the same Studio model directly from the NAS. Hindsight memory uses `agent`. Not on omni: `agent` (automation main brain), `persona` (identity-bound RP), `uncensored` (open chat), embeddings/reranker (studio ids `qwen3-embedding-0.6b`/`qwen3-reranker-0.6b`). ASR: no deployment — no current consumer; when one appears, pick a lane deliberately.
 
 ### Intranet exposure
 
@@ -125,7 +125,6 @@ TLS terminates at kgateway (cert-manager `noirprime-com-tls`, wildcard `*.noirpr
 | robusta (holmes)     | `agent`           | Ornith-1.5-35B      | Alert RCA + ScheduledHealthChecks; 32K client context cap bounds oMLX prefill memory; temperature 0.6 per model tuning |
 | hindsight            | `agent`           | Ornith-1.5-35B     | Memory extraction and reflection; embeddings + reranker use their dedicated oMLX aliases |
 | firecrawl            | `omni`            | MiniCPM-o 4.5      | Batch page extraction/summarization                          |
-| trendradar           | `omni`            | MiniCPM-o 4.5      | News digest (`openai/omni`); queryable via the `search` MCP tier |
 | open-webui           | `uncensored`      | Qwen3.8-27B        | Human chat portal; search-tier MCP and OTEL traces |
 
 Archived applications (media, gaming, smart-home and four self-hosted apps) do
@@ -316,7 +315,7 @@ Config: `kubernetes/apps/networking-system/agentgateway/config/media/` — backe
 | --------- | --------------------- | ------------------------ |
 | firecrawl | Streamable HTTP :8080 | Local Firecrawl instance; gateway-filtered to retrieval tools |
 | context7  | stdio :3000           | Context7 API (2 read tools) |
-| trendradar | Streamable HTTP :8080 (proxy→:3333) | TrendRadar news DB; gateway-filtered to query/analysis (no trigger/notify) |
+| trendradar | Streamable HTTP :8080 (proxy→NAS :3333) | TrendRadar news DB on the NAS; gateway-filtered to query/analysis (no trigger/notify) |
 
 
 #### github-ro (read-only code retrieval — no in-cluster consumer)
@@ -386,10 +385,12 @@ Plain-text pipeline, no extra copies: Obsidian → Dropbox (canonical; its own s
 
 ## TrendRadar
 
-- AI news digest pipeline (selfhosted-apps): community hot-list (47 sources, issue #95) + custom RSS watch list (aiera.com.cn, expreview.com + GitHub Atom placeholders); `report.mode: incremental` (zero-duplicate push), keyword grouping (科技 topic covers both portals), AI analysis via gateway (`openai/omni`)
-- Delivery: Feishu custom group robot (`FEISHU_WEBHOOK_URL` from 1Password `feishu.newsbot_webhook`); HTML report at `news.noirprime.com` (SSO)
-- MCP server (:3333) registered as `trendradar` in the `search` group (gateway-filtered to query/analysis tools; consumed by open-webui)
-- Config fully in ConfigMap (`config.yaml` + `frequency_words.txt` + `ai_interests.txt`); output on 1Gi ceph-block PVC
+- Runs as a NAS doco-cd Compose stack (`infrastructure/synology/trendradar`): community hot-list (47 sources) plus custom RSS; daily crawl remains `05:00` Asia/Shanghai, with incremental reports and keyword grouping
+- `trending-collection` supplies Hugging Face trending models and `trckr.ai` supplies new-model releases; only these two feeds use the standalone, keyword-bypass region, with standalone content included in AI analysis
+- AI analysis calls oMLX directly at `http://studio.homelab.internal:8000/v1` with model `openai/minicpm-o-4.5` and the 1Password `omlx.api_key` server credential. This bypasses agentgateway's promptGuard, per-lane credential boundary and gateway telemetry, as does the existing NAS Hindsight direct connection
+- Delivery remains the Feishu custom group robot (`feishu.newsbot_webhook`). The HTML report is at `http://nas.homelab.internal:8301` on the trusted LAN/VPN; it has no application login or Authentik protection
+- MCP listens on NAS `:3333`; the active ToolHive remote proxy keeps it in the `search` group with the existing query/analysis-only gateway allowlist for open-webui
+- Git-managed configuration is mounted per file from `infrastructure/synology/trendradar/config`; the shared app/MCP output lives at `/volume3/docker/trendradar/output`
 
 ## AI-Adjacent Services
 
@@ -510,7 +511,7 @@ items:
 | Item | State | Path forward |
 | ---- | ----- | ------------ |
 | open-webui MCP bearer key rollout | Restored with the native search-tier bearer connection | Smoke-verify a native tool call after rollout; check the `tool_server.connections` config row if the persisted shape diverges |
-| promptGuard FP rate on extractor traffic | Extractors (firecrawl/trendradar/hindsight) ride the guarded lane with scraped web content in-prompt | Watch gateway 403 rates via logs; if painful, expose `omni-raw` (one unguarded rule) as the designed escape hatch |
+| promptGuard FP rate on extractor traffic | Extractors (firecrawl/hindsight) ride the guarded lane with scraped web content in-prompt | Watch gateway 403 rates via logs; if painful, expose `omni-raw` (one unguarded rule) as the designed escape hatch |
 | hermes MCP server endpoints | Moot after 2026-11: the in-cluster app is archived; the native Hermes has no MCP servers configured | Re-add tier keys if the native agent is wired to MCP |
 | SillyTavern endpoints | UI-managed, no repo manifests | Self-managed surface; listed for completeness |
 | mcp-guardrails P2 (audit volume, explicit HUMAN_REVIEW_MODE) | Deferred; monitor gateway logs and sampled guardrail spans | Revisit on the first FP/rejection report; a sidecar outage fail-closes ALL tool traffic — accepted blast radius |

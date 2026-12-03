@@ -1,8 +1,8 @@
 # Application Catalog
 
-69 application definition units across 10 namespaces, managed via Flux GitOps. Each Flux table entry links to one `ks.yaml` definition file; a unit may declare several Flux Kustomizations or include operators, shared storage, and configuration rather than a single workload. The NAS table at the end is outside Flux and links to compose stacks instead.
+68 application definition units across 10 namespaces, managed via Flux GitOps. Each Flux table entry links to one `ks.yaml` definition file; a unit may declare several Flux Kustomizations or include operators, shared storage, and configuration rather than a single workload. The NAS table at the end is outside Flux and links to compose stacks instead.
 
-The [application source tree](https://github.com/soulwhisper/home-ops/tree/main/kubernetes/apps) has 10 first-level namespace directories. Together, those namespaces have 59 immediate child directories, including the `servitor-apps/mcp` grouping directory. Their 69 definition files declare 95 child Flux Kustomizations and lead to 69 HelmReleases. There are 48 OCIRepositories across the source tree: 47 application-local and one shared app-template source. These are source counts, not counts of running applications.
+The [application source tree](https://github.com/soulwhisper/home-ops/tree/main/kubernetes/apps) has 10 first-level namespace directories. Together, those namespaces have 58 immediate child directories, including the `servitor-apps/mcp` grouping directory. Their 68 definition files declare 94 child Flux Kustomizations and lead to 67 HelmReleases. There are 48 OCIRepositories across the source tree: 47 application-local and one shared app-template source. These are source counts, not counts of running applications.
 
 Definitions that are intentionally not deployed live under [`.archived/kubernetes`](https://github.com/soulwhisper/home-ops/tree/main/.archived/kubernetes); see the [archive index](https://github.com/soulwhisper/home-ops/blob/main/.archived/README.md) for why each definition is kept.
 
@@ -113,13 +113,12 @@ This catalog is documentation, not a deployment selector. Each namespace's linke
 | [Scrypted](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/smarthome-apps/scrypted/ks.yaml) | Video streaming with iGPU acceleration |
 | [Smarthome-NFS](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/smarthome-apps/smarthome-nfs/ks.yaml) | Shared smart-home NFS storage |
 
-## selfhosted-apps — Self-Hosted Services (4)
+## selfhosted-apps — Self-Hosted Services (3)
 
 [Namespace index](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/selfhosted-apps/kustomization.yaml)
 
 | App | Purpose |
 | --- | --- |
-| [TrendRadar](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/selfhosted-apps/trendradar/ks.yaml) | Scheduled AI news digest |
 | [SearXNG](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/selfhosted-apps/searxng/ks.yaml) | Internal metasearch backend for Firecrawl |
 | [Homepage](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/selfhosted-apps/homepage/ks.yaml) | Cluster application dashboard; [Synology fallback](https://github.com/soulwhisper/home-ops/tree/main/infrastructure/synology/homepage) |
 | [Firecrawl](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/selfhosted-apps/firecrawl/ks.yaml) | Web scraping pipeline |
@@ -132,6 +131,7 @@ Managed by [doco-cd](https://github.com/soulwhisper/home-ops/tree/main/infrastru
 | --- | --- |
 | [Bambuddy](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/bambuddy/docker-compose.yml) | Bambu Lab 3D printer monitor |
 | [Hindsight](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/hindsight/docker-compose.yml) | AI memory service (moved out of the cluster; data lives on the NAS) |
+| [TrendRadar](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/trendradar/docker-compose.yml) | Scheduled AI news digest, Hugging Face trending models, and new-model releases |
 | [Homepage](https://github.com/soulwhisper/home-ops/tree/main/infrastructure/synology/homepage) | Standalone replacement or fallback for the cluster dashboard: same status sidebar and layout, with NAS services |
 | [Scryfall Downloader](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/scryfall-downloader/docker-compose.yaml) | Magic card and token images for Forge |
 
@@ -148,6 +148,14 @@ forward the port to untrusted networks. Git-managed config and icons are
 mounted read-only. Generated config and file logs are written to the
 container's writable layer and are lost when the container is replaced.
 No separate NAS config directory is needed.
+
+TrendRadar is available at <http://nas.homelab.internal:8301/> on the trusted
+LAN/VPN without Authentik. Its app and MCP containers share
+`/volume3/docker/trendradar/output`; copy the previous `/app/output` contents
+there before startup to retain report history and incremental de-duplication.
+The MCP listener on NAS port `3333` feeds the active ToolHive proxy;
+Open WebUI traffic retains the agentgateway query/analysis allowlist, while
+any direct LAN client bypasses that gateway boundary.
 
 ## servitor-apps — AI Infrastructure (17)
 

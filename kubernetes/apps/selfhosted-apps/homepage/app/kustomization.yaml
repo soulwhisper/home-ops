@@ -39,7 +39,6 @@ configMapGenerator:
       - icons/si-jpeg.svg
       - icons/si-langflow.svg
       - icons/si-materialdesign.svg
-      - icons/si-rss.svg
       - icons/si-simpleicons.svg
       - icons/synology.svg
       - icons/unifi.svg
