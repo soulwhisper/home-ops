@@ -65,15 +65,13 @@ bootstrap-apps:
       echo "1Password injection failed or timed out; no resources created." >&2
       exit 1
     fi
-    # The vault stores unpadded base64url; yq's @base64d reads the standard alphabet.
-    if ! resource=$(yq '.stringData."1password-credentials.json" |= (sub("-", "+") | sub("_", "/") | @base64d)' <<< "$rendered" 2>/dev/null) ||
-      ! yq -o=json '.' <<< "$resource" 2>/dev/null |
-        jq -es 'length == 1 and (.[0] |
-          .apiVersion == "v1" and .kind == "Secret" and
-          .metadata.namespace == "security-system" and .metadata.name == "onepassword-connect" and
-          (.stringData.token | type == "string" and test("^\\S+$") and . != "0" and (startswith("op://") | not)) and
-          (.stringData."1password-credentials.json" | fromjson | type == "object" and length > 0)
-        )' >/dev/null 2>&1; then
+    if ! resource=$(yq -o=json '.' <<< "$rendered" 2>/dev/null) ||
+      ! jq -es 'length == 1 and (.[0] |
+        .apiVersion == "v1" and .kind == "Secret" and
+        .metadata.namespace == "security-system" and .metadata.name == "onepassword-connect" and
+        (.stringData.token | type == "string" and test("^\\S+$") and . != "0" and (startswith("op://") | not)) and
+        (.stringData."1password-credentials.json" | fromjson | type == "object" and length > 0)
+      )' <<< "$resource" >/dev/null 2>&1; then
       echo "1Password Connect requires a resolved token and a non-empty JSON credentials object; no resources created." >&2
       exit 1
     fi

@@ -485,7 +485,7 @@ These paths and namespace/name identities are part of the bootstrap contract. He
 
 If the Secret is missing, `just bootstrap-apps` runs `op inject` on
 [`kubernetes/bootstrap/onepassword-connect.yaml`](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/bootstrap/onepassword-connect.yaml),
-decodes the credentials from base64url, and validates the token and JSON
+passes through the raw credentials JSON, and validates the token and JSON
 before creating the missing resources. If the Secret exists, the recipe skips
 1Password and runs Helmfile without changing the Secret or repeating
 control-plane bootstrap. The block below is the template, not the applied Secret:
@@ -497,8 +497,8 @@ metadata:
   name: onepassword-connect
   namespace: security-system
 stringData:
-  1password-credentials.json: op://DevOps/1password-api/credentials
-  token: op://DevOps/1password-api/token
+  1password-credentials.json: 'op://DevOps/1password-connect-credentials/credentials'
+  token: 'op://DevOps/1password-connect-token/token'
 ```
 
 This secret is referenced by the external-secrets Operator to authenticate with 1Password Connect and provision all other secrets in the cluster.
