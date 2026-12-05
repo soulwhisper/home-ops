@@ -87,7 +87,11 @@
     "markitdown_max_files_per_request": 5,
     "web_search_ddgs_backends": "",
     "web_search_content_truncate": true,
+    "latest_transformers_enabled": false,
+    "macos_say_enabled": false,
+    "transformers_engine_enabled": false,
     "splash_path": null,
+    "splash_max_concurrent_requests": null,
     "splash_kv_format": "int8",
     "splash_activations": "bf16",
     "splash_ane_prefill": true,
@@ -101,7 +105,7 @@
     "prefill_min_chunk_tokens": 32,
     "soft_threshold": 0.84999999999999998,
     "memory_guard_tier": "custom",
-    "memory_guard_custom_ceiling_gb": 50
+    "memory_guard_custom_ceiling_gb": 50.0
   },
   "modelscope": {
     "endpoint": ""
