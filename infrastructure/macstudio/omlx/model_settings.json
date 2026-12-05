@@ -214,7 +214,7 @@
       "trust_remote_code": false
     },
     "qwen4-35b-a3b": {
-      "max_context_window": 65536,
+      "max_context_window": 131072,
       "max_tokens": 4096,
       "temperature": 1.0,
       "top_p": 0.95,
