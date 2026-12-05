@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://soulwhisper.github.io/k8s-schemas/agentgateway.dev/agentgatewaybackend_v1alpha1.json
-# Studio chat lanes. openai.model is the upstream model override == oMLX
-# folder id (lane names stay client-side; see ai.md Studio Model Registry).
+# Studio chat lanes. openai.model is the upstream oMLX model_alias.
+# Multiple client-facing lanes may share an upstream alias.
 # policies.auth injects the oMLX server key (studio-api-auth, ES item omlx).
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayBackend
@@ -11,7 +11,7 @@ spec:
   ai:
     provider:
       openai:
-        model: "qwen3.8-27b"
+        model: "agent"
       host: studio.homelab.internal
       port: 8000
   policies:
@@ -29,7 +29,7 @@ spec:
   ai:
     provider:
       openai:
-        model: "orion-1.1-26b-a4b"
+        model: "persona"
       host: studio.homelab.internal
       port: 8000
   policies:
@@ -47,7 +47,7 @@ spec:
   ai:
     provider:
       openai:
-        model: "ornith-1.5-35b-a3b"
+        model: "agent"
       host: studio.homelab.internal
       port: 8000
   policies:
@@ -64,7 +64,7 @@ spec:
   ai:
     provider:
       openai:
-        model: "minicpm-o-4.5"
+        model: "agent"
       host: studio.homelab.internal
       port: 8000
   policies:

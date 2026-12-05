@@ -26,21 +26,19 @@ concurrency setting limits each engine's batch, not all models together.
 - Limit each engine to two concurrent requests. Serialize image generation
   (`batch_size=1`) and avoid overlapping it with long LLM prefills.
 - Keep the SSD prefix cache enabled and the RAM hot cache disabled. GDN
-  sidecars retain FP32 precision; keep speculative decoding and native Qwen ANE
-  prefill disabled until measured separately.
-- Keep embeddings pinned. Reranking is on demand with a five-minute TTL.
-  Persona unloads after thirty idle minutes, Ornith after twenty, MiniCPM-o
-  after ten, and the chat model after five.
-- Default output budgets are 4K globally, 8K for chat and persona, 4K for
-  Ornith, and 2K for MiniCPM-o. Client-supplied output limits override these
-  defaults.
-- Preserve the 64K model ceiling for chat, persona, and Ornith; use a 32K
-  client window for ordinary requests. A smaller ceiling does not reduce
-  weight residency.
+  sidecars retain FP32 precision; keep native Qwen ANE prefill disabled. Enable
+  MTP only for Qwen4; other speculative decoding remains disabled.
+- Keep every model on demand. Agent and persona unload after twenty idle
+  minutes; embedding, reranking, voice, and image unload after five.
+- Default output budgets are 4K globally, 8K for persona, and 4K for agent.
+  Client-supplied output limits override these defaults.
+- Preserve the 64K model ceiling for agent and persona; use a 32K client
+  window for ordinary requests. A smaller ceiling does not reduce weight
+  residency.
 - ComfyUI keeps its five-minute idle unload and disabled previews.
   DynamicVRAM is not active on MPS.
 
-In oMLX 0.8.2, `integrations.splash_ane_prefill: true` is the default prefill
+In oMLX 0.8.5, `integrations.splash_ane_prefill: true` is the default prefill
 option for the external Splash engine, not a server-wide ANE toggle.
 `splash_path: null` allows launcher auto-discovery; it does not disable Splash.
 oMLX selects an external engine for an explicit per-model `external_engine`
@@ -48,24 +46,30 @@ setting or a discovered GGUF model. Neither applies to the models served
 here, so the exported Splash prefill default is inactive. The separate
 `qwen35_ane_prefill_enabled` flag is `false` in every tracked model entry.
 
+The Qwen4 model card requires `trust_remote_code: true` for its bundled
+tokenizer and chat-rendering code, and `mtp_enabled: true` for its preserved
+MTP head. Keep `qwen4_ple_ssd_offload: false` so the PLE n-gram table remains
+resident, matching the model card's tested configuration.
+
 ## Model plan
 
-`model_alias` is the API-visible name; the directory under `~/models/` remains
-the studio id accepted by direct calls.
+`model_alias` is the API-visible name and the chat backend's `openai.model`
+override. The directory under `~/models/` remains the studio id accepted by
+direct calls.
 
 | Alias | Role | Studio id | Quant | TTL | Pinned |
 |---|---|---|---|---|---|
-| `embedding` | RAG recall, offline semantic clustering fallback | `qwen3-embedding-0.6b` | 0.6B / MLX | — | yes |
-| `persona` | RP persona, dialogue, knowledge base | `orion-1.1-26b-a4b` | 26B-A4B / MLX 4bit | 30m | no |
-| `agent` | AI-OPS automation, audits, MCP batches | `ornith-1.5-35b-a3b` | 35B-A3B / MLX 4bit | 20m | no |
-| `omni` | Batch/app copilot, tags, summaries, OCR, memory extraction | `minicpm-o-4.5` | 9B / MLX 4bit | 10m | no |
-| `uncensored` | Sensitive/open chat | `qwen3.8-27b` | 27.8B / MLX 4bit | 5m | no |
+| `embedding` | RAG recall, offline semantic clustering fallback | `qwen3-embedding-0.6b` | 0.6B / MLX | 5m | no |
+| `persona` | RP persona, dialogue, knowledge base | `orion-1.1-26b-a4b` | 26B-A4B / MLX 4bit | 20m | no |
+| `agent` | AI-OPS automation, audits, MCP batches, open chat, and omni tasks | `qwen4-35b-a3b` | 35B-A3B / MLX oQ4e | 20m | no |
 | `reranker` | Rerank and regression checks | `qwen3-reranker-0.6b` | 0.6B / MLX | 5m | no |
 | `voice` | TTS and voice cloning | `voxcpm2` | 2B / MLX 4bit | 5m | no |
 | `image` | Image generation | `qwen-image-2.1` | 7B / int8 safetensors | 5m | no |
 
-`persona` is the renamed 4-bit Orion folder and is served through the
-agentgateway persona lane. `qwen-image-2.1` is not discovered by oMLX 0.8.2.
+`persona` is served through the agentgateway persona lane. The client-side
+`uncensored` and `omni` lanes use the shared `agent` upstream alias; they have
+no separate oMLX model entries. `qwen-image-2.1` is not discovered by oMLX
+0.8.5.
 
 ## Initial restore
 
