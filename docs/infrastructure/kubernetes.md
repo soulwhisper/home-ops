@@ -600,25 +600,29 @@ known-bad version exclusions and group releases that must move together.
 
 ### Low-risk automerge
 
-Automerge is an explicit allowlist for user applications under
-`selfhosted-apps`, `servitor-apps`, and `smarthome-apps`, plus Blackbox
-Exporter, kube-state-metrics, Node Exporter, and Smartctl Exporter. Sensitive
-application packages override the user-application allowlist and remain manual.
-Shared charts, data components, and Kubernetes dependencies outside these paths
-are not covered by the allowlist.
+Automerge uses an explicit package-name allowlist for standalone exporters and
+applications whose failure is limited to that workload and can be rolled back
+independently. The allowlist covers Blackbox Exporter, kube-state-metrics, Node
+Exporter, Smartctl Exporter, Homepage, SearXNG, TrendRadar application images,
+and Playwright application images. Matching package names instead of enclosing
+directories keeps MCP servers, Firecrawl dependencies, and other user
+applications from being included implicitly. Shared charts, data components,
+and Kubernetes dependencies outside the allowlist are not covered.
 
-Patch and minor updates in the allowlist can merge after passing CI. Every major
-update remains manual. Platform-native PR automerge enforces the required
-checks. Pending or failed checks block merging.
+Patch updates and minor updates from stable release lines (`>=1.0.0`) can merge
+after passing CI. `0.x` minor updates and every major update remain manual.
+Platform-native PR automerge enforces the required checks. Pending or failed
+checks block merging.
 
 ### Reviewed updates
 
-Kubernetes, Talos, and dependencies outside the user-application allowlist
+Kubernetes and Talos dependencies outside the explicit package allowlist
 default to manual merge. This includes Cilium, Tuppr, CNPG, Rook/Ceph, Kopiur,
-networking, security, storage, monitoring control planes, shared components,
-and unclassified dependencies. Covel, DiceFrame, and Open WebUI remain manual
-even though they are under `servitor-apps`. Renovate still creates PRs
-automatically; disabling automerge does not disable scanning or PR creation.
+networking, security, storage, monitoring control planes, stateful or sensitive
+user applications, MCP servers, shared components, and unclassified
+dependencies. Covel, DiceFrame, and Open WebUI also have explicit manual rules.
+Renovate still creates PRs automatically; disabling automerge does not disable
+scanning or PR creation.
 
 The shared `app-template` chart and Dragonfly component require manual review
 because one update affects multiple applications. Flux reconciles all merged
