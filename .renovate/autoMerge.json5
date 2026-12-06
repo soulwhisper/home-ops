@@ -1,11 +1,8 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  dependencyDashboardApproval: false,
+  prCreation: "immediate",
   packageRules: [
-    {
-      description: "updates open PRs without dashboard approval",
-      dependencyDashboardApproval: false,
-      prCreation: "immediate",
-    },
     {
       description: "Disable digest pinning for all Docker references",
       matchDatasources: ["docker"],
@@ -74,7 +71,6 @@
         "ghcr.io/open-webui/open-webui",
       ],
       automerge: false,
-      platformAutomerge: false,
       addLabels: ["review/required"],
     },
     {
@@ -86,9 +82,8 @@
         "kubernetes/apps/storage-system/kopiur/**",
         "kubernetes/apps/storage-system/rook-ceph/**",
       ],
-      matchUpdateTypes: ["patch", "minor", "major"],
+      matchUpdateTypes: ["patch", "minor"],
       automerge: false,
-      platformAutomerge: false,
       addLabels: ["review/required"],
     },
     {
@@ -102,6 +97,7 @@
     {
       description: "Global: major updates always require manual merge",
       matchUpdateTypes: ["major"],
+      dependencyDashboardApproval: false,
       automerge: false,
       addLabels: ["review/required"],
     },
