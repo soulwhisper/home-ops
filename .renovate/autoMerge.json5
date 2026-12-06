@@ -9,7 +9,7 @@
       pinDigests: false,
     },
     {
-      description: "Global: major updates always require manual merge",
+      description: "Global: major updates always require human review",
       matchUpdateTypes: ["major"],
       dependencyDashboardApproval: false,
       automerge: false,
@@ -24,9 +24,12 @@
       ignoreTests: false,
     },
     {
-      description: "Infra apps: minor/patch require human review",
+      description: "Infra: minor/patch require human review",
       matchFileNames: [
+        ".mise.toml",
         "infrastructure/**",
+        "kubernetes/components/**",
+        "kubernetes/flux/**",
         "kubernetes/apps/kube-system/**",
         "kubernetes/apps/gitops-system/**",
         "kubernetes/apps/security-system/**",
@@ -44,11 +47,9 @@
       addLabels: ["review/required"],
     },
     {
-      description: "Sensitive apps: require human review",
-      matchPackageNames: [
-        "ghcr.io/soulwhisper/covel",
-        "ghcr.io/diceframe/diceframe",
-        "ghcr.io/open-webui/open-webui",
+      description: "Sensitive: require human review",
+      matchFileNames: [
+        "kubernetes/apps/servitor-apps/**",
       ],
       automerge: false,
       addLabels: ["review/required"],
