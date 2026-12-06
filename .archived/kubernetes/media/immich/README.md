@@ -97,3 +97,9 @@ lookup behaviour (Renovate ignores `.archived/**`, so nothing else re-adds them)
 
 3. `.renovate/custom.json5` — the `immich-machine-learning` custom datasource
    (GitHub releases → `<tag>-openvino`).
+
+These entries restore grouping and version lookup only. Under the active merge
+policy, Immich follows global minor/patch automerge when restored under
+`media-apps`; every major update requires human review. Add a manual rule during
+restoration if image coupling or database changes require review for minor or
+patch updates as well.

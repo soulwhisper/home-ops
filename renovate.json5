@@ -4,7 +4,15 @@
     "github>soulwhisper/renovate-config",
     "github>soulwhisper/home-ops//.renovate/autoMerge.json5",
     "github>soulwhisper/home-ops//.renovate/custom.json5",
+    "github>soulwhisper/home-ops//.renovate/groups.json5",
+    "github>soulwhisper/home-ops//.renovate/packageRules.json5",
   ],
   ignorePaths: [".archived/**"],
-  includePaths: [".github/**", "infrastructure/synology/**"],
+  includePaths: [
+    ".github/**",
+    ".mise.toml",
+    "infrastructure/synology/**",
+    "infrastructure/talos/**",
+    "kubernetes/**",
+  ],
 }

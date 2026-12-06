@@ -590,21 +590,58 @@ Talos provides:
 
 The cluster uses Cilium as the CNI in native routing mode (no overlay), leveraging Talos's default network configuration and BGP peering via FRR-K8s for LoadBalancer service IP advertisement.
 
-## Manual dependency upgrades
+## Dependency upgrades
 
-Select and review Kubernetes dependency upgrades in pull requests rather than
-using Renovate. This covers Helm charts, workload images, bootstrap inputs,
-and Talos and Kubernetes version targets. Stage disruptive upgrades separately
-and verify each rollout before starting the next to avoid upgrade storms and
-catch regressions early.
+Renovate scans Kubernetes Helm charts, workload images, bootstrap inputs, and
+Talos and Kubernetes version targets. Existing CI and Synology dependency
+scanning remains enabled. Custom managers cover annotated versions and CSI image
+sets; package rules retain known-bad version exclusions and group releases that
+must move together.
 
-Flux still reconciles merged changes. Tuppr applies committed version targets
-during its configured maintenance windows.
+Updates open pull requests without Dependency Dashboard approval. Creation is
+immediate except for OpenTelemetry Collector minor/patch updates, which retain
+their Saturday schedule in the configured `Asia/Shanghai` timezone. The
+major-update rule explicitly overrides the shared approval preset while keeping
+every major update on human review.
 
-[Renovate](https://github.com/renovatebot/renovate) scans only `.github/` for CI
-and `infrastructure/synology/` for NAS services. The former cluster rules are
-[archived for reference](https://github.com/soulwhisper/home-ops/tree/main/.archived/renovate)
-and are not loaded.
+### Automerge scope
+
+Minor and patch updates use platform-native PR automerge after required checks
+by default. Pending or failed checks block merging. This global rule includes
+`0.x` minor updates unless a later manual rule covers the dependency.
+
+Minor and patch updates require human review under these paths:
+
+- `.mise.toml` and `infrastructure/**`, including Talos and Synology inputs.
+- `kubernetes/components/**` and `kubernetes/flux/**`, including the shared
+  Dragonfly image and `app-template` chart.
+- `kubernetes/apps/kube-system/**`, `gitops-system/**`, `security-system/**`,
+  `database-system/**`, `storage-system/**`, and `networking-system/**`.
+- `kubernetes/apps/monitoring-system/**`, except Blackbox Exporter,
+  kube-state-metrics, Node Exporter, and Smartctl Exporter.
+
+Every dependency under `kubernetes/apps/servitor-apps/**` requires human review
+for all update types. Within `monitoring-system`, only the four named exporter
+exceptions retain minor/patch automerge. Dependencies in `selfhosted-apps` and
+`smarthome-apps` follow the global minor/patch automerge rule, including stateful
+applications and `0.x` minor updates.
+
+### Review and rollout
+
+Cilium, Tuppr, CNPG, Rook/Ceph, Kopiur, networking, security, storage,
+monitoring control planes, shared components, and servitor applications remain
+manual. Flux reconciles all merged changes. Revert the relevant PR to roll back
+an automatic update, then reconcile the root Flux Kustomization once.
+
+Tuppr reads the committed plans and applies them during its configured
+maintenance windows. The separate `infrastructure/talos/version.yaml` pins feed
+`just talos generate` and `just talos image`; Tuppr does not read that file, so
+both locations remain scanned and manually reviewed. The `.mise.toml` talosctl
+pin is also manual so its major.minor version stays aligned with the cluster.
+
+CI proves rendering, schema validity, and image availability; it does not prove
+runtime health. Monitor automatic rollouts, especially stateful applications in
+`selfhosted-apps` and `smarthome-apps`, and revert regressions promptly.
 
 ### Gate disruptive rollout waves
 

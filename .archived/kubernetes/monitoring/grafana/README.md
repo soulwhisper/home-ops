@@ -146,6 +146,10 @@ The label definition removed from `.github/labels.yaml`:
   color: "027fa0"
 ```
 
+These blocks restore dashboard lookup, grouping, and labels only. Merge behavior
+comes from the active policy for the restored destination path; no historical
+per-app automerge rule needs to be restored.
+
 ### Grafana MCP
 
 - Image `grafana/mcp-grafana:2.3.0`, streamable HTTP on `:8000`,
