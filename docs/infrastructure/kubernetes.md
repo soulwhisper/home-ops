@@ -604,8 +604,8 @@ Automerge is an explicit allowlist for user applications under
 `selfhosted-apps`, `servitor-apps`, and `smarthome-apps`, plus Blackbox
 Exporter, kube-state-metrics, Node Exporter, and Smartctl Exporter. Sensitive
 application packages override the user-application allowlist and remain manual.
-Shared charts, data components, and dependencies outside these paths are not
-covered by the allowlist.
+Shared charts, data components, and Kubernetes dependencies outside these paths
+are not covered by the allowlist.
 
 Patch and minor updates in the allowlist can merge after passing CI. Every major
 update remains manual. Platform-native PR automerge enforces the required
