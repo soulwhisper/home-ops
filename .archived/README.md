@@ -76,12 +76,6 @@ Flux only reads `kubernetes/`, and no Kustomization applies an archived path.
 | --- | --- | --- |
 | `.github/workflows/vendir.yaml` | Vendir dashboard sync workflow | Grafana dashboards were retired; kept as reference if vendir sync returns |
 
-### renovate
-
-| Path | What | Why archived |
-| --- | --- | --- |
-| `renovate/` | Kubernetes dependency managers, package rules, groups and merge policy | Kubernetes dependency upgrades are managed manually; Renovate still covers CI and Synology dependencies |
-
 ### pangolin
 
 | Path | What | Why archived |

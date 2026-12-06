@@ -38,5 +38,5 @@ The project strictly adheres to **Infrastructure as Code (IaC)** and **GitOps** 
 - **Kubernetes on Metal:** Built on [Talos Linux](https://www.talos.dev) using M.2 NVMe storage, optimizing for performance and immutability.
 - **Networking:** A Layer 3 core switch uses BGP/BFD with [Cilium](https://github.com/cilium/cilium) on the Talos nodes.
 - **Hybrid Storage:** Leveraging **Synology** for centralized NFS/S3 object storage alongside localized high-performance [Rook-Ceph](https://github.com/rook/rook) block storage.
-- **Automated Operations:** [Flux](https://github.com/fluxcd/flux2) for GitOps, [GitHub Actions](https://github.com/features/actions) for CI, and [Renovate](https://github.com/renovatebot/renovate) for Synology and CI dependency updates.
-- **Kubernetes Lifecycle:** [Dependency upgrades](infrastructure/kubernetes.md#manual-dependency-upgrades) are proposed and reviewed manually so disruptive rollouts can be staged separately.
+- **Automated Operations:** [Flux](https://github.com/fluxcd/flux2) for GitOps, [GitHub Actions](https://github.com/features/actions) for CI, and [Renovate](https://github.com/renovatebot/renovate) for CI, Synology, and Kubernetes dependency updates.
+- **Kubernetes Lifecycle:** [Dependency upgrades](infrastructure/kubernetes.md#dependency-upgrades) use CI-gated automerge only for reviewed low-risk applications; major, shared, disruptive, and unclassified updates remain manual.

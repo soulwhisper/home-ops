@@ -590,21 +590,48 @@ Talos provides:
 
 The cluster uses Cilium as the CNI in native routing mode (no overlay), leveraging Talos's default network configuration and BGP peering via FRR-K8s for LoadBalancer service IP advertisement.
 
-## Manual dependency upgrades
+## Dependency upgrades
 
-Select and review Kubernetes dependency upgrades in pull requests rather than
-using Renovate. This covers Helm charts, workload images, bootstrap inputs,
-and Talos and Kubernetes version targets. Stage disruptive upgrades separately
-and verify each rollout before starting the next to avoid upgrade storms and
-catch regressions early.
+Renovate scans Kubernetes Helm charts, workload images, bootstrap inputs, and
+Talos and Kubernetes version targets, and opens pull requests for available
+updates. Existing CI and Synology dependency scanning remains enabled. Custom
+managers cover annotated versions and CSI image sets; package rules retain
+known-bad version exclusions and group releases that must move together.
 
-Flux still reconciles merged changes. Tuppr applies committed version targets
-during its configured maintenance windows.
+### Low-risk automerge
 
-[Renovate](https://github.com/renovatebot/renovate) scans only `.github/` for CI
-and `infrastructure/synology/` for NAS services. The former cluster rules are
-[archived for reference](https://github.com/soulwhisper/home-ops/tree/main/.archived/renovate)
-and are not loaded.
+Automerge is an explicit allowlist for standalone exporters and applications
+whose failure is limited to that workload and can be rolled back independently.
+The allowlist covers Blackbox Exporter, kube-state-metrics, Node Exporter,
+Smartctl Exporter, Homepage, SearXNG, TrendRadar application images, and
+Playwright application images. It does not cover their shared charts, data
+components, restarter images, or other applications in the same namespace.
+
+Patch updates and minor updates from stable release lines (`>=1.0.0`) can merge
+after three days and passing CI. `0.x` minor updates and every major update
+remain manual. These updates are created on Monday from 00:00 through 05:59 and
+automerge on Monday from 02:00 through 05:59 in the configured `Asia/Shanghai`
+timezone. Automerge uses Renovate-managed PR merges rather than platform-native
+automerge so the schedule is enforced. Pending or failed checks block merging.
+
+### Reviewed updates
+
+Kubernetes, Talos, and all newly included dependencies default to manual merge.
+This includes Cilium, Tuppr, CNPG, Rook/Ceph, Kopiur, networking, security,
+storage, monitoring control planes, stateful or sensitive user applications,
+MCP servers, shared components, and every unclassified dependency. Renovate
+still creates their PRs automatically and requests review; disabling automerge
+does not disable scanning or PR creation.
+
+The shared `app-template` chart and Dragonfly component require manual review
+because one update affects multiple applications. Flux reconciles all merged
+changes. Tuppr applies committed Talos and Kubernetes version targets during its
+configured maintenance windows. Revert the relevant PR to roll back an automatic
+update, then reconcile the root Flux Kustomization once.
+
+CI proves rendering, schema validity, and image availability; it does not prove
+runtime health. Monitor the resulting rollout before enabling another
+low-risk application or update class.
 
 ### Gate disruptive rollout waves
 
