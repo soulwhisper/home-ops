@@ -68,7 +68,7 @@ spec:
             # shell for its retry loop.
             image:
               repository: alpine/k8s
-              tag: 1.37.2
+              tag: 1.37.3
             resources:
               requests:
                 cpu: 5m
