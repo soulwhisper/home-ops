@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/soulwhisper/covel
-              tag: 0.0.54
+              tag: 0.0.57
             env:
               NODE_ENV: production
               STORE_BACKEND: sqlite
