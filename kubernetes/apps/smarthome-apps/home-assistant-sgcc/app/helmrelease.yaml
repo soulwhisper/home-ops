@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/maribelhearm/sgcc-home-assistant-bridge
-              tag: v0.1.9
+              tag: v0.1.10
             envFrom: &envFrom
               - configMapRef:
                   name: *name
@@ -44,7 +44,7 @@ spec:
           browser:
             image:
               repository: ghcr.io/maribelhearm/sgcc-home-assistant-bridge-browser
-              tag: v0.1.9
+              tag: v0.1.10
             envFrom: *envFrom
             resources: *resources
 
