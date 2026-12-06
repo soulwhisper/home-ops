@@ -598,9 +598,11 @@ scanning remains enabled. Custom managers cover annotated versions and CSI image
 sets; package rules retain known-bad version exclusions and group releases that
 must move together.
 
-Every update opens an immediate pull request. No update requires Dependency
-Dashboard approval. The major-update rule explicitly overrides the shared
-approval preset while keeping every major update on human review.
+Updates open pull requests without Dependency Dashboard approval. Creation is
+immediate except for OpenTelemetry Collector minor/patch updates, which retain
+their Saturday schedule in the configured `Asia/Shanghai` timezone. The
+major-update rule explicitly overrides the shared approval preset while keeping
+every major update on human review.
 
 ### Automerge scope
 
@@ -619,10 +621,10 @@ Minor and patch updates require human review under these paths:
   kube-state-metrics, Node Exporter, and Smartctl Exporter.
 
 Every dependency under `kubernetes/apps/servitor-apps/**` requires human review
-for all update types. The four exporter exceptions retain minor/patch
-automerge. Dependencies in `selfhosted-apps` and `smarthome-apps` follow the
-global minor/patch automerge rule, including stateful applications and `0.x`
-minor updates.
+for all update types. Within `monitoring-system`, only the four named exporter
+exceptions retain minor/patch automerge. Dependencies in `selfhosted-apps` and
+`smarthome-apps` follow the global minor/patch automerge rule, including stateful
+applications and `0.x` minor updates.
 
 ### Review and rollout
 
