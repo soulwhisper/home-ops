@@ -608,11 +608,9 @@ Playwright application images. It does not cover their shared charts, data
 components, restarter images, or other applications in the same namespace.
 
 Patch updates and minor updates from stable release lines (`>=1.0.0`) can merge
-after three days and passing CI. `0.x` minor updates and every major update
-remain manual. These updates are created on Monday from 00:00 through 05:59 and
-automerge on Monday from 02:00 through 05:59 in the configured `Asia/Shanghai`
-timezone. Automerge uses Renovate-managed PR merges rather than platform-native
-automerge so the schedule is enforced. Pending or failed checks block merging.
+after passing CI. `0.x` minor updates and every major update remain manual.
+Platform-native PR automerge enforces the required checks. Pending or failed
+checks block merging.
 
 ### Reviewed updates
 
@@ -620,14 +618,16 @@ Kubernetes, Talos, and all newly included dependencies default to manual merge.
 This includes Cilium, Tuppr, CNPG, Rook/Ceph, Kopiur, networking, security,
 storage, monitoring control planes, stateful or sensitive user applications,
 MCP servers, shared components, and every unclassified dependency. Renovate
-still creates their PRs automatically and requests review; disabling automerge
-does not disable scanning or PR creation.
+still creates their PRs automatically; disabling automerge does not disable
+scanning or PR creation.
 
 The shared `app-template` chart and Dragonfly component require manual review
 because one update affects multiple applications. Flux reconciles all merged
-changes. Tuppr applies committed Talos and Kubernetes version targets during its
-configured maintenance windows. Revert the relevant PR to roll back an automatic
-update, then reconcile the root Flux Kustomization once.
+changes. Tuppr reads the committed plans and applies them during its configured
+maintenance windows. The separate `infrastructure/talos/version.yaml` pins feed
+`just talos generate` and `just talos image`; Tuppr does not read that file, so
+both locations remain scanned and manually reviewed. Revert the relevant PR to
+roll back an automatic update, then reconcile the root Flux Kustomization once.
 
 CI proves rendering, schema validity, and image availability; it does not prove
 runtime health. Monitor the resulting rollout before enabling another
