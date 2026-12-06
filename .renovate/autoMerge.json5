@@ -7,7 +7,8 @@
       pinDigests: false,
     },
     {
-      description: "Auto-merge patch updates after CI",
+      description: "CI and Synology: auto-merge patch updates after CI",
+      matchFileNames: [".github/**", "infrastructure/synology/**"],
       matchUpdateTypes: ["patch"],
       automerge: true,
       automergeType: "pr",
@@ -31,19 +32,17 @@
       addLabels: ["review/required"],
     },
     {
-      description: "Kubernetes and Talos dependencies default to reviewed PRs",
+      description: "Kubernetes and Talos updates open PRs without dashboard approval",
       matchFileNames: [
         "kubernetes/**",
         "infrastructure/talos/**",
         ".mise.toml",
       ],
-      automerge: false,
-      platformAutomerge: false,
       dependencyDashboardApproval: false,
       prCreation: "immediate",
     },
     {
-      description: "Low-risk apps and exporters: auto-merge patch updates after CI",
+      description: "User apps and standalone exporters: auto-merge patch updates after CI",
       matchPackageNames: [
         "ghcr.io/prometheus-community/charts/prometheus-blackbox-exporter",
         "ghcr.io/prometheus-community/charts/kube-state-metrics",
@@ -64,7 +63,7 @@
       ignoreTests: false,
     },
     {
-      description: "Low-risk apps and exporters: auto-merge minor updates on stable release lines",
+      description: "User apps and standalone exporters: auto-merge minor updates on stable release lines",
       matchPackageNames: [
         "ghcr.io/prometheus-community/charts/prometheus-blackbox-exporter",
         "ghcr.io/prometheus-community/charts/kube-state-metrics",
@@ -86,7 +85,7 @@
       ignoreTests: false,
     },
     {
-      description: "Sensitive apps and disruptive controllers require human review",
+      description: "Kubernetes, Talos, sensitive apps, and disruptive controllers require human review",
       matchPackageNames: [
         "ghcr.io/siderolabs/kubelet",
         "siderolabs/talos",
