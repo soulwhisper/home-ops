@@ -8,8 +8,10 @@ Flux only reads `kubernetes/`, and no Kustomization applies an archived path.
   `-apps`/`-system` suffix, so restore to the path named by `spec.path`
   (for example `.archived/kubernetes/media/foo` →
   `kubernetes/apps/media-apps/foo`) and re-add it to that namespace index.
-- Renovate ignores `.archived/`. The archived app's own `README.md` records
-  former per-app rules where applicable (`media/immich`, `servitor/hermes-agent`).
+- Renovate ignores `.archived/`. An archived app's own `README.md` records
+  restore-specific managers, groups, and lookup rules where applicable.
+  Historical merge rules are not restored; the active policy for the restored
+  destination path determines review and automerge behavior.
 - Archived definitions are not a backup. Restoring one starts from its
   manifests only; PVC data, CNPG roles/databases and kopiur snapshots may need
   manual recovery.
