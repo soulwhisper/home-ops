@@ -5,7 +5,10 @@
       description: "AgentGateway Group",
       groupName: "AgentGateway",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/agentgateway/", "/agentgateway-crds/"],
+      matchPackageNames: [
+        "/\\/agentgateway$/",
+        "/\\/agentgateway-crds$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
@@ -15,7 +18,10 @@
       description: "1Password Connect Group",
       groupName: "1Password Connect",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/connect-api/", "/connect-sync/"],
+      matchPackageNames: [
+        "/\\/connect-api$/",
+        "/\\/connect-sync$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
@@ -24,7 +30,11 @@
       description: "Flux Operator Group",
       groupName: "Flux Operator",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/flux-operator/", "/flux-instance/"],
+      matchPackageNames: [
+        "/\\/flux-operator$/",
+        "/\\/flux-instance$/",
+        "/\\/flux-operator-mcp$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
@@ -33,64 +43,129 @@
       description: "KGateway Group",
       groupName: "KGateway",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/kgateway-crds/", "/kgateway/"],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
-    },
-    {
-      description: "Rook Ceph Group",
-      groupName: "Rook Ceph",
-      matchDatasources: ["docker"],
-      matchPackageNames: ["/rook-ceph/", "/rook-ceph-cluster/"],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
-    },
-    {
-      description: "Victoria Metrics Group",
-      groupName: "Victoria Metrics",
-      matchDatasources: ["docker"],
       matchPackageNames: [
-        "/victoria-metrics-k8s-stack/",
-        "/victoria-metrics-operator-crds/",
-        "/victoria-metrics-operator/",
+        "/\\/kgateway$/",
+        "/\\/kgateway-crds$/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
     {
-      description: "Toolhive Group (operator and CRDs share a release)",
+      description: "Rook Group",
+      groupName: "Rook",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/rook-ceph$/",
+        "/\\/rook-ceph-cluster$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Ceph Group",
+      groupName: "Ceph",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/ceph$/",
+        "/\\/ceph-csi-drivers$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Intel GPU Group",
+      groupName: "Intel GPU",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/intel-device-plugins-operator$/",
+        "/\\/intel-device-plugins-gpu$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "SGCC Group",
+      groupName: "SGCC",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/sgcc-home-assistant-bridge$/",
+        "/\\/sgcc-home-assistant-bridge-browser$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Victoria Metrics Operator Group",
+      groupName: "Victoria Metrics Operator",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/victoria-metrics-operator$/",
+        "/\\/victoria-metrics-operator-crds$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Toolhive Group",
       groupName: "Toolhive",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/toolhive/"],
+      matchPackageNames: [
+        "/\\/toolhive-operator$/",
+        "/\\/toolhive-operator-crds$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
     {
-      description: "Firecrawl Group (core image and MCP server)",
+      description: "Firecrawl Group",
       groupName: "Firecrawl",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/firecrawl/"],
+      matchPackageNames: [
+        "/\\/firecrawl$/",
+        "/\\/firecrawl-mcp-server$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
     {
-      description: "Dragonfly Group (image and operator chart)",
-      groupName: "Dragonfly",
-      matchPackageNames: ["/dragonfly/"],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
-    },
-    {
-      description: "Victoria Logs and Traces Group",
-      groupName: "Victoria Logs/Traces",
+      description: "Immich Group",
+      groupName: "Immich",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/victoria-logs/", "/victoria-traces/"],
+      matchPackageNames: [
+        "/\\/immich-server$/",
+        "/\\/immich-machine-learning$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Dragonfly Group",
+      groupName: "Dragonfly",
+      matchPackageNames: [
+        "/\\/dragonfly$/",
+        "/\\/dragonfly-operator$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Victoria Logs Group",
+      groupName: "Victoria Logs",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/victoria-logs-single$/",
+        "/\\/victoria-logs-collector$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },

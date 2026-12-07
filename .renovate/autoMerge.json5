@@ -50,6 +50,7 @@
       description: "Sensitive: require human review",
       matchFileNames: [
         "kubernetes/apps/servitor-apps/**",
+        "kubernetes/apps/smarthome-apps/scrypted/**"
       ],
       automerge: false,
       addLabels: ["review/required"],

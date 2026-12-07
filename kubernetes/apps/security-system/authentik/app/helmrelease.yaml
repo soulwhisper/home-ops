@@ -52,6 +52,8 @@ spec:
         - authentik-blueprints-core-users
     server:
       replicas: 2
+      deploymentAnnotations:
+        reloader.stakater.com/auto: "true"
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -78,6 +80,8 @@ spec:
           enabled: true
     worker:
       replicas: 2
+      deploymentAnnotations:
+        reloader.stakater.com/auto: "true"
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
