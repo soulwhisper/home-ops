@@ -54,5 +54,13 @@
       automerge: false,
       addLabels: ["review/required"],
     },
+    {
+      description: "Scrypted NVR: minor/patch require human review",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/koush/scrypted"],
+      matchUpdateTypes: ["minor", "patch"],
+      automerge: false,
+      addLabels: ["review/required"],
+    },
   ],
 }

@@ -623,8 +623,10 @@ Minor and patch updates require human review under these paths:
 Every dependency under `kubernetes/apps/servitor-apps/**` requires human review
 for all update types. Within `monitoring-system`, only the four named exporter
 exceptions retain minor/patch automerge. Dependencies in `selfhosted-apps` and
-`smarthome-apps` follow the global minor/patch automerge rule, including stateful
-applications and `0.x` minor updates.
+`smarthome-apps` otherwise follow the global minor/patch automerge rule,
+including stateful applications and `0.x` minor updates. Scrypted is the
+exception: minor/patch updates require human review so NVR recording, storage,
+plugins, and hardware acceleration can be checked before rollout.
 
 ### Review and rollout
 

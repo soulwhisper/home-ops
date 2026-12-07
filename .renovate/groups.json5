@@ -48,13 +48,33 @@
       },
     },
     {
-      description: "Victoria Metrics Group",
-      groupName: "Victoria Metrics",
+      description: "SGCC Group (app and browser share a release revision)",
+      groupName: "SGCC Home Assistant Bridge",
       matchDatasources: ["docker"],
       matchPackageNames: [
-        "/victoria-metrics-k8s-stack/",
-        "/victoria-metrics-operator-crds/",
-        "/victoria-metrics-operator/",
+        "ghcr.io/maribelhearm/sgcc-home-assistant-bridge",
+        "ghcr.io/maribelhearm/sgcc-home-assistant-bridge-browser",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Victoria Metrics Stack Group",
+      groupName: "Victoria Metrics Stack",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/victoriametrics/helm-charts/victoria-metrics-k8s-stack"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Victoria Metrics Operator Group (operator and CRDs share a release)",
+      groupName: "Victoria Metrics Operator",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "ghcr.io/victoriametrics/helm-charts/victoria-metrics-operator-crds",
+        "ghcr.io/victoriametrics/helm-charts/victoria-metrics-operator",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
@@ -64,7 +84,10 @@
       description: "Toolhive Group (operator and CRDs share a release)",
       groupName: "Toolhive",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/toolhive/"],
+      matchPackageNames: [
+        "ghcr.io/stacklok/toolhive/toolhive-operator",
+        "ghcr.io/stacklok/toolhive/toolhive-operator-crds",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
@@ -73,7 +96,10 @@
       description: "Firecrawl Group (core image and MCP server)",
       groupName: "Firecrawl",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/firecrawl/"],
+      matchPackageNames: [
+        "ghcr.io/firecrawl/firecrawl",
+        "ghcr.io/firecrawl/firecrawl-mcp-server",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
@@ -87,10 +113,22 @@
       },
     },
     {
-      description: "Victoria Logs and Traces Group",
-      groupName: "Victoria Logs/Traces",
+      description: "Victoria Logs Group (single and collector share a release)",
+      groupName: "Victoria Logs",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/victoria-logs/", "/victoria-traces/"],
+      matchPackageNames: [
+        "ghcr.io/victoriametrics/helm-charts/victoria-logs-single",
+        "ghcr.io/victoriametrics/helm-charts/victoria-logs-collector",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Victoria Traces Group",
+      groupName: "Victoria Traces",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/victoriametrics/helm-charts/victoria-traces-single"],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },

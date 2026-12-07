@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: HolmesGPT contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Replacement for HolmesGPT 0.45.0 holmes_operator/client/holmes_api_client.py."""
+"""Replacement for HolmesGPT 0.49.0 holmes_operator/client/holmes_api_client.py."""
 
 import asyncio
 import time
@@ -8,6 +8,7 @@ from typing import Optional
 
 import httpx
 
+from holmes_operator.config import HOLMES_API_KEY
 from holmes_operator.models import CheckResponse
 
 # Covers server group termination/reaping and the final HTTP response only.
@@ -24,6 +25,7 @@ class HolmesAPIClient:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.client = httpx.AsyncClient(
+            headers={"X-API-Key": HOLMES_API_KEY} if HOLMES_API_KEY else None,
             timeout=httpx.Timeout(timeout=timeout, connect=10.0),
             transport=httpx.AsyncHTTPTransport(
                 retries=0, limits=httpx.Limits(max_keepalive_connections=10, max_connections=20)))

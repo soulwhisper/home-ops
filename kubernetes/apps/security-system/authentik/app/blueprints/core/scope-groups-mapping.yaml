@@ -10,4 +10,4 @@ entries:
       scope_name: groups
       description: "Return user groups as claim"
       expression: |
-        return list(request.user.ak_groups.values_list("name", flat=True))
+        return {"groups": list(request.user.ak_groups.values_list("name", flat=True))}
