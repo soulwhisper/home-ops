@@ -5,7 +5,10 @@
       description: "AgentGateway Group",
       groupName: "AgentGateway",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/agentgateway/", "/agentgateway-crds/"],
+      matchPackageNames: [
+        "/\\/agentgateway$/",
+        "/\\/agentgateway-crds$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
@@ -15,7 +18,10 @@
       description: "1Password Connect Group",
       groupName: "1Password Connect",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/connect-api/", "/connect-sync/"],
+      matchPackageNames: [
+        "/\\/connect-api$/",
+        "/\\/connect-sync$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
@@ -24,7 +30,10 @@
       description: "Flux Operator Group",
       groupName: "Flux Operator",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/flux-operator/", "/flux-instance/"],
+      matchPackageNames: [
+        "/\\/flux-operator$/",
+        "/\\/flux-instance$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
@@ -33,7 +42,10 @@
       description: "KGateway Group",
       groupName: "KGateway",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/kgateway-crds/", "/kgateway/"],
+      matchPackageNames: [
+        "/\\/kgateway$/",
+        "/\\/kgateway-crds$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
@@ -42,93 +54,83 @@
       description: "Rook Ceph Group",
       groupName: "Rook Ceph",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/rook-ceph/", "/rook-ceph-cluster/"],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
-    },
-    {
-      description: "SGCC Group (app and browser share a release revision)",
-      groupName: "SGCC Home Assistant Bridge",
-      matchDatasources: ["docker"],
       matchPackageNames: [
-        "ghcr.io/maribelhearm/sgcc-home-assistant-bridge",
-        "ghcr.io/maribelhearm/sgcc-home-assistant-bridge-browser",
+        "/\\/rook-ceph$/",
+        "/\\/rook-ceph-cluster$/",
+        "/\\/ceph$/",
+        "/\\/ceph-csi-drivers$/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
     {
-      description: "Victoria Metrics Stack Group",
-      groupName: "Victoria Metrics Stack",
+      description: "SGCC Group",
+      groupName: "SGCC",
       matchDatasources: ["docker"],
-      matchPackageNames: ["ghcr.io/victoriametrics/helm-charts/victoria-metrics-k8s-stack"],
+      matchPackageNames: [
+        "/\\/sgcc-home-assistant-bridge$/",
+        "/\\/sgcc-home-assistant-bridge-browser$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
     {
-      description: "Victoria Metrics Operator Group (operator and CRDs share a release)",
+      description: "Victoria Metrics Operator Group",
       groupName: "Victoria Metrics Operator",
       matchDatasources: ["docker"],
       matchPackageNames: [
-        "ghcr.io/victoriametrics/helm-charts/victoria-metrics-operator-crds",
-        "ghcr.io/victoriametrics/helm-charts/victoria-metrics-operator",
+        "/\\/victoria-metrics-operator$/",
+        "/\\/victoria-metrics-operator-crds$/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
     {
-      description: "Toolhive Group (operator and CRDs share a release)",
+      description: "Toolhive Group",
       groupName: "Toolhive",
       matchDatasources: ["docker"],
       matchPackageNames: [
-        "ghcr.io/stacklok/toolhive/toolhive-operator",
-        "ghcr.io/stacklok/toolhive/toolhive-operator-crds",
+        "/\\/toolhive-operator$/",
+        "/\\/toolhive-operator-crds$/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
     {
-      description: "Firecrawl Group (core image and MCP server)",
+      description: "Firecrawl Group",
       groupName: "Firecrawl",
       matchDatasources: ["docker"],
       matchPackageNames: [
-        "ghcr.io/firecrawl/firecrawl",
-        "ghcr.io/firecrawl/firecrawl-mcp-server",
+        "/\\/firecrawl$/",
+        "/\\/firecrawl-mcp-server$/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
     {
-      description: "Dragonfly Group (image and operator chart)",
+      description: "Dragonfly Group",
       groupName: "Dragonfly",
-      matchPackageNames: ["/dragonfly/"],
+      matchPackageNames: [
+        "/\\/dragonfly$/",
+        "/\\/dragonfly-operator$/",
+      ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
     {
-      description: "Victoria Logs Group (single and collector share a release)",
+      description: "Victoria Logs Group",
       groupName: "Victoria Logs",
       matchDatasources: ["docker"],
       matchPackageNames: [
-        "ghcr.io/victoriametrics/helm-charts/victoria-logs-single",
-        "ghcr.io/victoriametrics/helm-charts/victoria-logs-collector",
+        "/\\/victoria-logs-single$/",
+        "/\\/victoria-logs-collector$/",
       ],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
-    },
-    {
-      description: "Victoria Traces Group",
-      groupName: "Victoria Traces",
-      matchDatasources: ["docker"],
-      matchPackageNames: ["ghcr.io/victoriametrics/helm-charts/victoria-traces-single"],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
