@@ -33,6 +33,7 @@
       matchPackageNames: [
         "/\\/flux-operator$/",
         "/\\/flux-instance$/",
+        "/\\/flux-operator-mcp$/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
@@ -51,14 +52,36 @@
       },
     },
     {
-      description: "Rook Ceph Group",
-      groupName: "Rook Ceph",
+      description: "Rook Group",
+      groupName: "Rook",
       matchDatasources: ["docker"],
       matchPackageNames: [
         "/\\/rook-ceph$/",
         "/\\/rook-ceph-cluster$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Ceph Group",
+      groupName: "Ceph",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
         "/\\/ceph$/",
         "/\\/ceph-csi-drivers$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Intel GPU Group",
+      groupName: "Intel GPU",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/intel-device-plugins-operator$/",
+        "/\\/intel-device-plugins-gpu$/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
@@ -107,6 +130,18 @@
       matchPackageNames: [
         "/\\/firecrawl$/",
         "/\\/firecrawl-mcp-server$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Immich Group",
+      groupName: "Immich",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/immich-server$/",
+        "/\\/immich-machine-learning$/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
