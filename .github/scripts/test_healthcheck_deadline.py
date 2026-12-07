@@ -198,16 +198,26 @@ class ClientTests(unittest.IsolatedAsyncioTestCase):
         self.http.Limits = lambda **kwargs: None
         self.http.AsyncHTTPTransport = lambda **kwargs: None
         self.transport = types.SimpleNamespace(post=AsyncMock(), aclose=AsyncMock())
-        self.http.AsyncClient = lambda **kwargs: self.transport
+        def async_client(**kwargs):
+            self.client_options = kwargs
+            return self.transport
+        self.http.AsyncClient = async_client
+        config = types.ModuleType("holmes_operator.config")
+        config.HOLMES_API_KEY = "test-key"
         models = types.ModuleType("holmes_operator.models")
         models.CheckResponse = Response
-        with patch.dict(sys.modules, {"httpx": self.http, "holmes_operator.models": models}):
-            self.module = load("deadline_client", "holmes-operator-api-client-0.45.0.py")
+        with patch.dict(sys.modules, {"httpx": self.http,
+                                     "holmes_operator.config": config,
+                                     "holmes_operator.models": models}):
+            self.module = load("deadline_client", "holmes-operator-api-client-0.49.0.py")
         self.client = self.module.HolmesAPIClient("http://api", timeout=300)
 
     async def execute(self, **kwargs):
         return await self.client.execute_check("check", "question", mode="monitor",
                                                destinations=[], **kwargs)
+
+    def test_api_key_is_configured_on_the_http_client(self):
+        self.assertEqual(self.client_options["headers"], {"X-API-Key": "test-key"})
 
     async def test_network_failure_is_nonempty_typed_and_posts_once(self):
         self.transport.post.side_effect = self.http.RequestError()
