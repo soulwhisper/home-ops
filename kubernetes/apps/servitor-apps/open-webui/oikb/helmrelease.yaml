@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/open-webui/oikb
-              tag: 0.6.1
+              tag: 0.6.2
             args: ["daemon"]
             env:
               OPEN_WEBUI_URL: "http://open-webui:8080"
