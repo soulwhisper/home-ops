@@ -49,7 +49,8 @@
     {
       description: "Sensitive: require human review",
       matchFileNames: [
-        "kubernetes/apps/servitor-apps/**",
+        "kubernetes/apps/servitor-apps/mcp/**",
+        "kubernetes/apps/servitor-apps/toolhive/**",
         "kubernetes/apps/smarthome-apps/scrypted/**"
       ],
       automerge: false,
