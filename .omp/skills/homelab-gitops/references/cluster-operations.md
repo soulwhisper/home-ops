@@ -100,17 +100,18 @@ and `*.sops.conf` files use separate age recipients and the owning NAS workflow.
 3. Edit NAS-side SOPS files with `sops <file>` only. Never leave a decrypted
    copy; a SOPS diff may contain re-encrypted ciphertext only. Stop and treat
    any plaintext as a leak.
-4. For cluster rotation, rotate at 1Password first. Record the target Secret's
-   `metadata.resourceVersion` and the ExternalSecret's `status.refreshTime`
-   without reading Secret data:
+4. For cluster rotation, rotate at 1Password first. Read the ExternalSecret's
+   `metadata.name` for synchronization and its `spec.target.name` for the
+   generated Secret; if `spec.target.name` is omitted, the target defaults to
+   `metadata.name`. Record both metadata values without reading Secret data:
 
    ```bash
-   kubectl get secret <name> -n <ns> -o jsonpath='{.metadata.resourceVersion}{"\n"}'
-   kubectl get externalsecret <name> -n <ns> -o jsonpath='{.status.refreshTime}{"\n"}'
+   kubectl get secret <secret-name> -n <ns> -o jsonpath='{.metadata.resourceVersion}{"\n"}'
+   kubectl get externalsecret <externalsecret-name> -n <ns> -o jsonpath='{.status.refreshTime}{"\n"}'
    ```
 
-   After approval and `just k8s sync-es <ns> <name>`, require a Ready
-   ExternalSecret, an advanced `refreshTime`, and a changed Secret
+   After approval and `just k8s sync-es <ns> <externalsecret-name>`, require a
+   Ready ExternalSecret, an advanced `refreshTime`, and a changed Secret
    `resourceVersion`; otherwise stop. Then restart consumers and verify through
    the service's authentication path that the new credential is accepted and
    the old one is rejected, without printing either value.
