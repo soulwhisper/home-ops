@@ -13,7 +13,6 @@ decision.
 | kubectl manifest | `kubectl diff -f <file>` or `kustomize build … \| kubectl diff -f -` |
 | Helm release | `helm diff upgrade <release> <chart> -n <ns> -f values.yaml` |
 | Talos machine config | `talosctl patch machineconfig --dry-run --nodes <node> --patch-file <patch.yaml>` |
-| NixOS / nix-darwin | Build first, then `nvd diff /run/current-system result` or `nix store diff-closures` |
 
 A typical Kubernetes sequence is:
 
