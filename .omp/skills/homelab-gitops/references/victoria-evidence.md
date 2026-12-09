@@ -68,7 +68,8 @@ bounded_query() {
     printf '%s: 查询失败\n' "$backend" >&2
     return 1
   fi
-  if ! jq -c "$filter" <<<"$response"; then
+  # -e treats a missing data/values field (null) as a query failure.
+  if ! jq -ce "$filter" <<<"$response"; then
     printf '%s: 查询失败\n' "$backend" >&2
     return 1
   fi
@@ -87,11 +88,13 @@ if [[ $V_READY == true ]]; then
 fi
 
 if [[ $L_READY == true ]]; then
-  bounded_query VictoriaLogs '.data[:200]' --get "$L/select/logsql/field_names" \
-    --data-urlencode 'query=_time:1h' --data-urlencode 'limit=200' || L_READY=false
+  # VictoriaLogs returns field metadata under values, not data. field_names
+  # has no limit parameter, so cap its displayed entries locally.
+  bounded_query VictoriaLogs '.values[:200]' --get "$L/select/logsql/field_names" \
+    --data-urlencode 'query=_time:1h' || L_READY=false
 fi
 if [[ $L_READY == true ]]; then
-  bounded_query VictoriaLogs '.data[:50]' --get "$L/select/logsql/stream_field_values" \
+  bounded_query VictoriaLogs '.values[:50]' --get "$L/select/logsql/stream_field_values" \
     --data-urlencode 'query=_time:1h' \
     --data-urlencode 'field=kubernetes.pod_namespace' \
     --data-urlencode 'limit=50' || L_READY=false

@@ -102,12 +102,18 @@ and `*.sops.conf` files use separate age recipients and the owning NAS workflow.
    any plaintext as a leak.
 4. For cluster rotation, rotate at 1Password first. Record the target Secret's
    `metadata.resourceVersion` and the ExternalSecret's `status.refreshTime`
-   without reading Secret data. After approval and
-   `just k8s sync-es <ns> <name>`, require a Ready ExternalSecret, an advanced
-   `refreshTime`, and a changed Secret `resourceVersion`; otherwise stop. Then
-   restart consumers and verify through the service's authentication path that
-   the new credential is accepted and the old one is rejected, without printing
-   either value.
+   without reading Secret data:
+
+   ```bash
+   kubectl get secret <name> -n <ns> -o jsonpath='{.metadata.resourceVersion}{"\n"}'
+   kubectl get externalsecret <name> -n <ns> -o jsonpath='{.status.refreshTime}{"\n"}'
+   ```
+
+   After approval and `just k8s sync-es <ns> <name>`, require a Ready
+   ExternalSecret, an advanced `refreshTime`, and a changed Secret
+   `resourceVersion`; otherwise stop. Then restart consumers and verify through
+   the service's authentication path that the new credential is accepted and
+   the old one is rejected, without printing either value.
 5. For NAS rotation, rotate at the source first and use the owning deployment
    workflow. Verify the rendered file changed without exposing its contents,
    restart consumers, and check new-credential acceptance and old-credential
