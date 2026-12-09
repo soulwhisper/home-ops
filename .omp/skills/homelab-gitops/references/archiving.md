@@ -19,10 +19,11 @@ the manifests.
    `.archived/`.
 4. Move the application's Authentik blueprint from
    `kubernetes/apps/security-system/authentik/app/blueprints/{core,forward,oidc}/<app>.yaml`
-   into the archived application directory, mirroring the blueprint
-   subdirectory. Remove it from the Authentik `kustomization.yaml` and the
-   HelmRelease `blueprints.secrets` list when mounted. For forward-auth
-   applications, also remove the provider from
+   to
+   `.archived/kubernetes/security/authentik/blueprints/{core,forward,oidc}/<app>.yaml`,
+   preserving the shared blueprint-type grouping. Remove it from the Authentik
+   `kustomization.yaml` and the HelmRelease `blueprints.secrets` list when
+   mounted. For forward-auth applications, also remove the provider from
    `blueprints/core/outpost-proxy.yaml`.
 5. Delete active-only assets the application referenced, such as Homepage icons
    and their `kustomization.yaml` entries.

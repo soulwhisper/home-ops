@@ -2,7 +2,7 @@
 
 For an explicitly requested report, write exactly one HTML file in Simplified
 Chinese with `lang="zh-CN"`. It is a **paged dashboard**, not a document: large
-values, gauge/stat cards, and one or two charts per page with short captions.
+values, gauge/stat cards, and one to four charts per page with short captions.
 It opens offline with no external CSS, JavaScript, fonts, images, or fetches.
 Inline SVG is allowed. Support light/dark with `prefers-color-scheme` and print
 as clean pages.

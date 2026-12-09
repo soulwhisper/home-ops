@@ -32,7 +32,7 @@ When the user requests post-merge verification:
    It is exactly:
 
    ```bash
-   flux reconcile kustomization gitops-system --with-source
+   flux --namespace gitops-system reconcile kustomization gitops-system --with-source
    ```
 
    This pulls the Git revision and applies only the top-level Kustomization.

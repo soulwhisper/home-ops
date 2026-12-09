@@ -33,7 +33,7 @@ Aggregation rules:
 
 Use this matrix as an internal pre-delivery check, not a dashboard table. A
 cluster-diagnosis dashboard covers nodes, pods, Flux, alerts, metrics, logs,
-traces, storage, and backups, or is explicitly marked incomplete. Other reports
+traces, storage, and backups, or is explicitly marked `不完整`. Other reports
 may deliberately cover diverse selected domains; never present a single-source
 dashboard as complete.
 

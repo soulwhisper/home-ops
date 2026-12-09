@@ -2,10 +2,11 @@
 name: homelab-gitops
 description: >
   Use whenever work involves the Kubernetes cluster, Talos nodes, kubectl,
-  Flux, Kustomize, Helm, SOPS secrets, or recorded infrastructure under
-  infrastructure/. Trigger on "deploy this", "check the cluster", "scale up",
-  "add an env var/secret", "archive an app", "helm release", "集群", "节点",
-  "密钥", "归档应用", or any kubeconfig context, node, or Flux resource.
+  Flux, Kustomize, Helm, SOPS secrets, pods, deployments, services, ingresses,
+  CRDs, or recorded infrastructure under infrastructure/. Trigger on "deploy
+  this", "check the cluster", "scale up", "what's wrong with the pod", "add an
+  env var/secret", "archive an app", "helm release", "集群", "节点", "密钥",
+  "归档应用", or any K8s resource, kubeconfig context, node, or Flux resource.
 ---
 
 # Homelab GitOps (home-ops)
@@ -37,7 +38,9 @@ handling, and recovery as part of every task.
 - Never delete a namespace, PVC, StatefulSet, or CRD without explicit
   confirmation naming that resource.
 - Never print decrypted secrets, Secret payloads, tokens, kubeconfig material,
-  or talosconfig material. SOPS diffs may show ciphertext only.
+  or talosconfig material. Cluster secrets use 1Password-backed ExternalSecrets;
+  NAS-side SOPS files use separate age recipients. Encrypted diffs may show
+  ciphertext only.
 - Comments describe current invariants. Do not add dates, incident history,
   tombstones, or "delete once upstream fixes" notes; remove obsolete comments
   and configuration cleanly.

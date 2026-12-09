@@ -37,8 +37,9 @@ The queue is `${TICKETS_REPO:-soulwhisper/homelab-tickets}` on
 1. **Check.** Read open issues and every comment page. Triage HIGH before
    MEDIUM, then oldest; identify real findings, noise, and duplicate root
    causes.
-2. **Claim.** With write authorization, comment `taking`. Close duplicates only
-   with a link to the surviving ticket; preserve all markers.
+2. **Claim.** With write authorization, comment `taking` and assign yourself
+   before starting work. Close duplicates only with a link to the surviving
+   ticket; preserve all markers.
 3. **Recall.** Search matching Forgejo issues, full source-ticket timelines,
    and `learnings/` before choosing a runbook. Read the full lesson for a
    recurrence; a filename listing is only discovery.
@@ -51,7 +52,8 @@ The queue is `${TICKETS_REPO:-soulwhisper/homelab-tickets}` on
 6. **Close.** Only after acceptance and applicable approval, add one closing
    comment containing the PR, before/after evidence with timestamp, and root
    cause; then close the issue.
-7. **Learn.** Dispatch one keyed lessons workflow for a distinct root cause.
+7. **Learn.** Only the operator may dispatch one keyed lessons workflow for a
+   distinct root cause. Follow [lesson recovery](references/lesson-recovery.md).
    For a recurrence, use the existing lesson's source ticket instead of a new
    file. Never blindly redispatch an unknown outcome.
 8. **Remember.** Verify the keyed lesson or `NO_LESSON` artifact. On later

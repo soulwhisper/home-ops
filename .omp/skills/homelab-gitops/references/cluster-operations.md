@@ -84,18 +84,22 @@ limits: OOMKilled and application exits need different fixes.
 
 ## Secrets
 
-Secrets live in Git as `*.sops.yaml`, encrypted with the cluster age key. Flux
-decrypts them in-cluster during reconciliation.
+Cluster secrets come from 1Password through ExternalSecret resources; External
+Secrets Operator materializes the Kubernetes Secrets. Flux does not decrypt
+SOPS files in this repository. NAS-side `infrastructure/synology/**/*.sops.env`
+and `*.sops.conf` files use separate age recipients and the owning NAS workflow.
 
 1. Never echo, log, paste, or `cat` a decrypted secret. Treat
-   `kubectl get secret -o yaml` output as sensitive.
-2. Edit encrypted files with `sops <file>` only; never create a plaintext
-   Secret manifest temporarily.
-3. A SOPS diff may contain re-encrypted ciphertext only. Stop if plaintext
-   appears and treat it as a leak.
-4. Rotate at the source first when compromise is suspected, then edit the SOPS
-   file, commit, reconcile through the documented recipe, and restart consumers
-   that cache the value.
+   `kubectl get secret -o yaml` output and raw 1Password values as sensitive.
+2. For cluster changes, inspect the application's `externalsecret.yaml` and its
+   1Password item/key mapping. Change values through the authorized 1Password
+   workflow; Git stores references, never plaintext values or Secret manifests.
+3. Edit NAS-side SOPS files with `sops <file>` only. Never leave a decrypted
+   copy; a SOPS diff may contain re-encrypted ciphertext only. Stop and treat
+   any plaintext as a leak.
+4. Rotate suspected compromised values at the source first. After approval,
+   refresh an ExternalSecret with `just k8s sync-es <ns> <name>` or use the
+   owning NAS deployment workflow, then restart consumers that cache the value.
 
 ## Read-only credential access
 

@@ -21,7 +21,7 @@ commands.
 | `kubernetes/bootstrap/` | Initial Helmfile bootstrap, not the normal permanent-change path. |
 | `infrastructure/` | Recorded intended state for Talos and non-cluster infrastructure. Surface disagreement with live state rather than silently choosing one side. |
 | `infrastructure/talos/` | Talos source patches and versions. Regenerate derived output; never hand-edit `clusterconfig/`. |
-| `infrastructure/forgejo/` | Authoritative static skills and workflows for the tickets repository. After changing this tree, the operator must run `just forgejo sync`. |
+| `infrastructure/forgejo/` | Authoritative static skills and workflows for the tickets repository. After changing `skills/` or `workflows/`, the operator must run `just forgejo sync`. |
 | `.archived/` | Inert historical definitions outside Flux reconciliation. Preserve archived manifests and their canonical Flux paths. |
 | `docs/`, `mkdocs.yml` | Published user documentation and site configuration. |
 | `.omp/` | Supervised incident commands and repository-specific skills. |
@@ -55,14 +55,17 @@ state.
 - Helm values belong in the HelmRelease. Talos changes start from source
   patches, never generated machine configuration.
 - Every live mutation follows **diff → confirm → apply → verify**, with rollback
-  named before applying. No clean rollback requires an explicit decision.
+  named before applying. If no clean rollback exists, stop for an explicit
+  decision.
 - Stop before destructive or service-breaking work. State the target, blast
   radius, worst case, and recovery path, then obtain named-target confirmation
   through the approval interface.
 - Judge redundancy against the recorded physical failure domains. Do not assign
   weight to a mitigation that shared physical infrastructure defeats anyway.
 - Never print decrypted secrets, tokens, kubeconfig or talosconfig material, or
-  Kubernetes Secret payloads. Edit encrypted files with SOPS; encrypted diffs
+  Kubernetes Secret payloads. Cluster secrets use 1Password-backed
+  ExternalSecrets; NAS-side SOPS files use separate age recipients. Never
+  create plaintext Secret manifests or decrypted SOPS files. Encrypted diffs
   may contain ciphertext only.
 
 ## Instruction routing
@@ -70,7 +73,7 @@ state.
 | Task | Read first |
 | --- | --- |
 | Cluster, Talos, storage, networking, secrets, or infrastructure | [homelab-gitops](.omp/skills/homelab-gitops/SKILL.md) |
-| Ticket queue, incident fix/closure, lessons, or recall | [homelab-tickets](.omp/skills/homelab-tickets/SKILL.md), then `infrastructure/forgejo/skills/README.md` and `acceptance.md` |
+| Ticket queue, incident fix/closure, lessons, or recall | [homelab-tickets](.omp/skills/homelab-tickets/SKILL.md), then `infrastructure/forgejo/skills/README.md` and `infrastructure/forgejo/skills/acceptance.md` |
 | Victoria metrics, logs, traces, or observability reports | [victoria-reports](.omp/skills/victoria-reports/SKILL.md) |
 | Supervised incident `run` or `resume` | `.omp/README.md` and the named contract under `.omp/commands/` |
 

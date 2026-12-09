@@ -24,7 +24,11 @@ configuration with `talosctl apply-config` for a routine patch.
 3. For `UnattendedInstallConfig`, patch that document's `installer.image` while
    preserving required siblings such as `provisioning.diskSelector.match`. Do
    not use the legacy `.machine.install` path.
-4. Review the diff, name rollback, obtain confirmation, then apply and verify
+4. Keep the source and live patch consistent. `just talos generate <mode>`
+   derives `installer.image` from `infrastructure/talos/version.yaml` and the
+   selected schematic source. Mirror any authorized live image patch into those
+   sources and regenerate in the same change so generation cannot revert it.
+5. Review the diff, name rollback, obtain confirmation, then apply and verify
    the target node.
 
 Useful read-only checks:
@@ -33,8 +37,10 @@ Useful read-only checks:
 talosctl -n <node> version
 talosctl -n <node> dmesg | tail -50
 talosctl -n <node> health
-talosctl -n <node> diff
 ```
+
+Use the patch dry-run above for the change preview; it prints the summary and
+patch preview without applying changes.
 
 Never reset a node without explicit confirmation naming that node. There is no
 undo. A reboot or reset that wedges may require physical/AMT intervention;

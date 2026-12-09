@@ -14,8 +14,10 @@ enter the queue; warning alerts arrive as HIGH through `custom_severity_map`.
   `<!-- aiops-incident:<sha256(source, alertname, scope)> -->`; scope strips
   Deployment pod hashes so rollouts and rule-group storms share a ticket.
   Never edit or remove the marker.
-- Comments record fire, resolve, and re-fire transitions. Twelve-hour repeats
-  of an unchanged state are suppressed. A new failure can reopen a closed
+- Comments record fire, resolve, and re-fire transitions. Re-notifications with
+  unchanged occurrence identity—incident identity, fingerprint, resolved state,
+  `starts_at`, and `ends_at`—are suppressed regardless of the 12-hour default
+  or two-hour critical repeat interval. A new failure can reopen a closed
   issue; resolution never closes one.
 - Holmes may add a `**Holmes investigation**` comment on create and at most once
   per six hours on reopen. Treat it as a hypothesis, and allow for its absence
@@ -60,10 +62,13 @@ surviving ticket; work the earliest and link the others.
 
 ## Claim and authenticate
 
-Writes require `pat_tickets`; never print it. Honor `FORGEJO_TOKEN_FILE`, then
-`~/forgejo_tickets.key`, then the 1Password fallback:
+Writes require `pat_tickets`; never print it. Use `FORGEJO_TOKEN_FILE` when set;
+otherwise the default key file is `~/forgejo_tickets.key`. If the selected file
+is unreadable, use the 1Password fallback:
 
 ```bash
+API="${FORGEJO_URL:-http://nas.homelab.internal:9003}/api/v1"
+F="$API/repos/${TICKETS_REPO:-soulwhisper/homelab-tickets}"
 TOKEN_FILE="${FORGEJO_TOKEN_FILE:-$HOME/forgejo_tickets.key}"
 if [[ -r "$TOKEN_FILE" ]]; then
   export FORGEJO_TOKEN="$(tr -d '[:space:]' < "$TOKEN_FILE")"
@@ -72,6 +77,9 @@ else
 fi
 fj() { curl -fsS -H "Authorization: token $FORGEJO_TOKEN" -H 'Content-Type: application/json' "$@"; }
 fj -X POST "$F/issues/<N>/comments" -d '{"body":"taking"}'
+assignee=$(fj "$API/user" | jq -er .login)
+fj -X PATCH "$F/issues/<N>" --data \
+  "$(jq -nc --arg assignee "$assignee" '{assignees:[$assignee]}')"
 ```
 
 For a duplicate, comment `duplicate of #<survivor>` and close the loser with
