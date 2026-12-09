@@ -16,6 +16,8 @@ spec:
     global:
       image:
         registry: quay.io
+      license:
+        acceptEULA: true
     victoria-metrics-operator:
       enabled: false
     defaultDashboards:
