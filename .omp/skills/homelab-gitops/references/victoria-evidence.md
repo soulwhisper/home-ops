@@ -14,6 +14,8 @@ L=http://127.0.0.1:9428
 T=http://127.0.0.1:10428
 START=$(date -u -d '1 hour ago' +%s)
 END=$(date -u +%s)
+TRACE_START=$((START * 1000000))
+TRACE_END=$((END * 1000000))
 pids=()
 cleanup() { kill "${pids[@]}" 2>/dev/null || true; }
 trap cleanup EXIT
@@ -53,32 +55,58 @@ else
 fi
 ```
 
-Skip every backend whose readiness flag is false. Record its `查询失败` state
-before using the remaining sources:
+`bounded_query` emits at most the requested number of JSON entries. Any request
+or parsing failure records `查询失败`; setting the backend flag false then skips
+its later probes:
 
 ```bash
+bounded_query() {
+  local backend=$1 filter=$2
+  shift 2
+  local response
+  if ! response=$(curl -fsS "$@"); then
+    printf '%s: 查询失败\n' "$backend" >&2
+    return 1
+  fi
+  if ! jq -c "$filter" <<<"$response"; then
+    printf '%s: 查询失败\n' "$backend" >&2
+    return 1
+  fi
+}
+
 if [[ $V_READY == true ]]; then
-  # Metric labels and matching series.
-  curl -fsS --get "$V/api/v1/labels" \
-    --data-urlencode "start=$START" --data-urlencode "end=$END"
-  curl -fsS --get "$V/api/v1/series" \
+  # Labels have no series-limit parameter; cap displayed entries locally.
+  bounded_query VMSingle '.data[:200]' --get "$V/api/v1/labels" \
+    --data-urlencode "start=$START" --data-urlencode "end=$END" || V_READY=false
+fi
+if [[ $V_READY == true ]]; then
+  bounded_query VMSingle '.data[:200]' --get "$V/api/v1/series" \
     --data-urlencode 'match[]=gotk_resource_info' \
     --data-urlencode "start=$START" --data-urlencode "end=$END" \
-    --data-urlencode 'limit=200'
+    --data-urlencode 'limit=200' || V_READY=false
 fi
 
 if [[ $L_READY == true ]]; then
-  # Log fields and values.
-  curl -fsS --get "$L/select/logsql/field_names" \
-    --data-urlencode 'query=_time:1h' --data-urlencode 'limit=200'
-  curl -fsS --get "$L/select/logsql/stream_field_values" \
+  bounded_query VictoriaLogs '.data[:200]' --get "$L/select/logsql/field_names" \
+    --data-urlencode 'query=_time:1h' --data-urlencode 'limit=200' || L_READY=false
+fi
+if [[ $L_READY == true ]]; then
+  bounded_query VictoriaLogs '.data[:50]' --get "$L/select/logsql/stream_field_values" \
     --data-urlencode 'query=_time:1h' \
-    --data-urlencode 'field=kubernetes.pod_namespace' --data-urlencode 'limit=50'
+    --data-urlencode 'field=kubernetes.pod_namespace' \
+    --data-urlencode 'limit=50' || L_READY=false
 fi
 
 if [[ $T_READY == true ]]; then
   # Discovery only: cap displayed service names.
-  curl -fsS "$T/select/jaeger/api/services" | jq -c '(.data // .)[:50]'
+  bounded_query VictoriaTraces '.data[:50]' "$T/select/jaeger/api/services" || T_READY=false
+fi
+if [[ $T_READY == true ]]; then
+  # Evidence query: explicit service, time window, and result limit.
+  bounded_query VictoriaTraces '.data[:20]' --get "$T/select/jaeger/api/traces" \
+    --data-urlencode 'service=<service>' \
+    --data-urlencode "start=$TRACE_START" --data-urlencode "end=$TRACE_END" \
+    --data-urlencode 'limit=20' || T_READY=false
 fi
 ```
 
@@ -88,7 +116,6 @@ failing the whole task. Return compact JSON or a table with the exact query and
 timestamp. State that the dedicated skill was unavailable.
 
 Metric, log, and series queries remain read-only and bounded by time and a
-line/series limit. Jaeger service discovery has no time/limit parameters; cap
-its displayed names and use it only to select a service, then query traces with
-`start`, `end`, and `limit`. Empty results are not proof of health. Let the
-`EXIT` trap clean up the forwards.
+line/series limit. Discovery endpoints without limit parameters are capped for
+display and used only for discovery. Empty results are not proof of health. Let
+the `EXIT` trap clean up the forwards.

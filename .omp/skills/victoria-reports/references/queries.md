@@ -17,7 +17,7 @@ curl -fsS --get "$V/api/v1/query" \
   --data-urlencode 'query=sum(up)' \
   --data-urlencode "time=$END" >"$TMP/metrics-up.json"
 curl -fsS --get "$V/api/v1/query_range" \
-  --data-urlencode 'query=sum by (namespace) (rate(container_cpu_usage_seconds_total[5m]))' \
+  --data-urlencode 'query=topk(20, sum by (namespace) (rate(container_cpu_usage_seconds_total[5m])))' \
   --data-urlencode "start=$START" --data-urlencode "end=$END" \
   --data-urlencode 'step=300' >"$TMP/metrics-cpu.json"
 curl -fsS --get "$V/api/v1/labels" \
@@ -33,9 +33,10 @@ curl -fsS --get "$V/api/v1/series" \
 ```
 
 - Use `query` with `time=$END` for a reproducible current verdict and
-  `query_range` for trends. Estimate `series_count × range / step`; keep
-  responses under roughly 1.5k points: 1m for ≤6h, 5m for ≤5d, 10m for 7d, and
-  1h for 30d.
+  `query_range` for trends. PromQL has no series-limit parameter: aggregate
+  totals, use `topk` for ranked results, and choose `step` to keep
+  `series_count × range / step` under roughly 1.5k points: 1m for ≤6h, 5m for
+  ≤5d, 10m for 7d, and 1h for 30d.
 - Bound label and series discovery with the same `start`/`end`; cap series with
   `limit` and cap displayed label lists locally.
 - Use rate windows at least four times the 30–60s scrape interval. `[1m]` is

@@ -78,8 +78,10 @@ fi
 fj() { curl -fsS -H "Authorization: token $FORGEJO_TOKEN" -H 'Content-Type: application/json' "$@"; }
 fj -X POST "$F/issues/<N>/comments" -d '{"body":"taking"}'
 assignee=$(fj "$API/user" | jq -er .login)
+assignees=$(fj "$F/issues/<N>" |
+  jq -c --arg me "$assignee" '[.assignees[]?.login] + [$me] | unique')
 fj -X PATCH "$F/issues/<N>" --data \
-  "$(jq -nc --arg assignee "$assignee" '{assignees:[$assignee]}')"
+  "$(jq -nc --argjson assignees "$assignees" '{assignees:$assignees}')"
 ```
 
 For a duplicate, comment `duplicate of #<survivor>` and close the loser with

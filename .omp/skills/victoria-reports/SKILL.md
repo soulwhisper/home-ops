@@ -23,10 +23,12 @@ raw JSON alone is not a report.
 - Never print secrets, tokens, passwords, authorization headers, connection
   strings, or private keys. Redact matching log lines and disclose redaction.
 - Bound every evidence query with an explicit time window and a line/series
-  limit supported by the endpoint. Cap displayed output from discovery endpoints
-  that accept no limit, and never use discovery alone as evidence. Record why
-  the window was chosen. Metrics/logs/traces retention is 30d/90d/14d; older
-  data is not retained, so health cannot be assessed for that range.
+  limit supported by the endpoint. PromQL `query`/`query_range` have no limit
+  parameter; bound their output with aggregation or `topk`, and bound range
+  responses with `step`. Cap displayed output from discovery endpoints that
+  accept no limit, and never use discovery alone as evidence. Record why the
+  window was chosen. Metrics/logs/traces retention is 30d/90d/14d; older data
+  is not retained, so health cannot be assessed for that range.
 - Empty is not healthy. Distinguish `no data`, `zero`, `not collected`, and
   `query failed`; check collection health before concluding anything.
 - Every finding needs a timestamp, exact query, and observed value or bounded

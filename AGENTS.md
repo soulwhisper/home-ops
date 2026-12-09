@@ -64,9 +64,11 @@ state.
   weight to a mitigation that shared physical infrastructure defeats anyway.
 - Never print decrypted secrets, tokens, kubeconfig or talosconfig material, or
   Kubernetes Secret payloads. Cluster secrets use 1Password-backed
-  ExternalSecrets; NAS-side SOPS files use separate age recipients. Never
-  create plaintext Secret manifests or decrypted SOPS files. Encrypted diffs
-  may contain ciphertext only.
+  ExternalSecrets; NAS-side SOPS files use separate age recipients. Never commit
+  resolved Secret manifests or decrypted SOPS files. The reference-only
+  `kubernetes/bootstrap/onepassword-connect.yaml` template is allowed, but its
+  `op inject` output must remain ephemeral and unprinted. Encrypted diffs may
+  contain ciphertext only.
 
 ## Instruction routing
 
