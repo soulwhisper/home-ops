@@ -132,7 +132,7 @@ Managed by [doco-cd](https://github.com/soulwhisper/home-ops/tree/main/infrastru
 | --- | --- |
 | [Bambuddy](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/bambuddy/docker-compose.yml) | Bambu Lab 3D printer monitor |
 | [Hindsight](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/hindsight/docker-compose.yml) | AI memory service (moved out of the cluster; data lives on the NAS) |
-| [Multica](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/multica/docker-compose.yml) | Agent task coordination, Web/API, PostgreSQL, and daily database dumps |
+| [Multica](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/multica/docker-compose.yml) | Agent task coordination, Web/API, PostgreSQL, and daily database/upload backups |
 | [Homepage](https://github.com/soulwhisper/home-ops/tree/main/infrastructure/synology/homepage) | Standalone replacement or fallback for the cluster dashboard: same status sidebar and layout, with NAS services |
 | [Scryfall Downloader](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/scryfall-downloader/docker-compose.yaml) | Magic card and token images for Forge |
 
