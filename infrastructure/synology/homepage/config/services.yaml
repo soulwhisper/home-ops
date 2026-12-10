@@ -78,10 +78,10 @@
           type: scrutiny
           url: http://10.10.0.100:9204
     - Multica:
-        href: http://10.10.0.100:9401
+        href: http://nas.homelab.internal:9401
         icon: /icons/multica.svg
         description: Agent task coordination
-        siteMonitor: http://10.10.0.100:9400/readyz
+        siteMonitor: http://nas.homelab.internal:9400/readyz
     - Hindsight:
         href: http://10.10.0.100:9999
         icon: /icons/metabrainz.svg
