@@ -411,7 +411,7 @@ Frigate is the 24/7 trigger layer AND the event describer: 0.18 native GenAI (`o
 - **Runs on the NAS** through doco-cd: backend/API and daemon connections use `http://nas.homelab.internal:9400`; the Web UI uses `http://nas.homelab.internal:9401`. Both ports are intentionally published on all NAS interfaces for the trusted homelab VLAN, with no public ingress; internet exposure requires an HTTPS reverse proxy or tunnel. The nix-ops runtime connects outbound to the backend and exposes no listener.
 - Backend, frontend, and CLI release `v0.14.3` are aligned. PostgreSQL uses pgvector's PG17 image, pinned by digest. Redis, collab, and server-side LLM helpers remain disabled.
 - Database credentials live in `postgres.sops.env`; backend authentication and VCS token encryption secrets live separately in `multica.sops.env`. Without SMTP, sign-in verification codes are read from backend logs. `/readyz` verifies both database connectivity and completed migrations.
-- PostgreSQL, uploads, and backups live under `/volume3/docker/multica`. `backup-init` completes a fresh database dump and uploads archive before backend migrations can start. The daily sidecar retains both artifact types for seven days.
+- PostgreSQL, uploads, and backups live under `/volume3/docker/multica`. `backup-init` completes a fresh database dump before backend migrations can start, and the daily sidecar retains dumps for seven days. Uploads remain on the NAS backup destination under its existing snapshot/backup policy; the Multica sidecar does not duplicate them into another archive.
 
 ### Hindsight
 

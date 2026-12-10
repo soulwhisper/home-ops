@@ -418,7 +418,7 @@ A single [Zot](https://zotregistry.dev) instance acts as a **pull-through cache*
 
 #### Multica
 
-Multica keeps PostgreSQL data, uploaded attachments, and backup artifacts in separate bind mounts under `/volume3/docker/multica/{postgres,uploads,backups}`. `backup-init` must complete a fresh `pg_dump -Fc` and uploads tarball before backend migrations. The daily container repeats both backups and retains each artifact type for seven days using exact-minute expiry. Removing the Compose stack does not authorize deleting these directories or running `docker compose down -v`. Healthchecks require recent database and upload archives; no restore drill is implied.
+Multica keeps PostgreSQL data, uploaded attachments, and database dumps in separate bind mounts under `/volume3/docker/multica/{postgres,uploads,backups}`. `backup-init` must complete a fresh `pg_dump -Fc` before backend migrations. The daily container repeats database dumps and retains them for seven days using exact-minute expiry. Uploads stay on the NAS backup destination under its existing snapshot/backup policy and are not duplicated by the Multica backup sidecar. Removing the Compose stack does not authorize deleting these directories or running `docker compose down -v`. The healthcheck requires a recent database dump; no restore drill is implied.
 
 #### Scrutiny (SMART Monitoring)
 
