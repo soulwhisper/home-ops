@@ -77,21 +77,26 @@
         widget:
           type: scrutiny
           url: http://10.10.0.100:9204
+    - Multica:
+        href: http://10.10.0.100:9401
+        icon: /icons/multica.svg
+        description: Agent task coordination
+        siteMonitor: http://10.10.0.100:9400/readyz
     - Hindsight:
         href: http://10.10.0.100:9999
         icon: /icons/metabrainz.svg
         description: AI memory service
         siteMonitor: http://10.10.0.100:9999
-    - MeshCentral:
-        href: https://10.10.0.100:444
-        icon: /icons/meshcentral.svg
-        description: Out-of-band management
-        siteMonitor: https://10.10.0.100:444
     - Bambuddy:
         href: http://10.10.0.100:8000
         icon: /icons/si-bambulab.svg
         description: Bambu Lab printer monitor
         siteMonitor: http://10.10.0.100:8000/health
+    - MeshCentral:
+        href: https://10.10.0.100:444
+        icon: /icons/meshcentral.svg
+        description: Out-of-band management
+        siteMonitor: https://10.10.0.100:444
     - Scryfall Downloader:
         href: http://10.10.0.100:8765
         icon: /icons/scryfall-downloader.svg
