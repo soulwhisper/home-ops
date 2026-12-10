@@ -2,25 +2,23 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   packageRules: [
     {
-      description: "AgentGateway Group",
-      groupName: "AgentGateway",
-      matchDatasources: ["docker"],
-      matchPackageNames: [
-        "/\\/agentgateway$/",
-        "/\\/agentgateway-crds$/",
-      ],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
-      allowedVersions: "/^1\\./",
-    },
-    {
       description: "1Password Connect Group",
       groupName: "1Password Connect",
       matchDatasources: ["docker"],
       matchPackageNames: [
         "/\\/connect-api$/",
         "/\\/connect-sync$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Talos Group",
+      groupName: "Talos",
+      matchDatasources: ["github-releases"],
+      matchPackageNames: [
+        "/\\/talos$/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
@@ -38,6 +36,19 @@
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
+    },
+    {
+      description: "AgentGateway Group",
+      groupName: "AgentGateway",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/agentgateway$/",
+        "/\\/agentgateway-crds$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      allowedVersions: "/^1\\./",
     },
     {
       description: "KGateway Group",
@@ -87,18 +98,7 @@
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
-    {
-      description: "SGCC Group",
-      groupName: "SGCC",
-      matchDatasources: ["docker"],
-      matchPackageNames: [
-        "/\\/sgcc-home-assistant-bridge$/",
-        "/\\/sgcc-home-assistant-bridge-browser$/",
-      ],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
-    },
+
     {
       description: "Victoria Metrics Operator Group",
       groupName: "Victoria Metrics Operator",
@@ -106,6 +106,29 @@
       matchPackageNames: [
         "/\\/victoria-metrics-operator$/",
         "/\\/victoria-metrics-operator-crds$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Victoria Logs Group",
+      groupName: "Victoria Logs",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/victoria-logs-single$/",
+        "/\\/victoria-logs-collector$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "Dragonfly Group",
+      groupName: "Dragonfly",
+      matchPackageNames: [
+        "/\\/dragonfly$/",
+        "/\\/dragonfly-operator$/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
@@ -148,23 +171,12 @@
       },
     },
     {
-      description: "Dragonfly Group",
-      groupName: "Dragonfly",
-      matchPackageNames: [
-        "/\\/dragonfly$/",
-        "/\\/dragonfly-operator$/",
-      ],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
-    },
-    {
-      description: "Victoria Logs Group",
-      groupName: "Victoria Logs",
+      description: "SGCC Group",
+      groupName: "SGCC",
       matchDatasources: ["docker"],
       matchPackageNames: [
-        "/\\/victoria-logs-single$/",
-        "/\\/victoria-logs-collector$/",
+        "/\\/sgcc-home-assistant-bridge$/",
+        "/\\/sgcc-home-assistant-bridge-browser$/",
       ],
       group: {
         commitMessageTopic: "{{{groupName}}} group",
