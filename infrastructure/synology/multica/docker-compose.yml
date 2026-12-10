@@ -3,23 +3,35 @@ name: multica
 
 x-backup-command: &backup-command |
   backup_once() {
-    ts=$$(date -u +%Y%m%dT%H%M%SZ)
+    ts=$$(date -u +%Y%m%dT%H%M%SZ) || return 1
     export PGPASSWORD="$$POSTGRES_PASSWORD"
-    if pg_dump -h postgres -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" \
+    if ! pg_dump -h postgres -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" \
          -Fc -f "/backups/$$ts.dump.tmp"; then
-      mv "/backups/$$ts.dump.tmp" "/backups/$$ts.dump"
-      echo "database backup ok: $$ts.dump"
-    else
-      rm -f "/backups/$$ts.dump.tmp"
+      rm -f "/backups/$$ts.dump.tmp" || true
       echo "database backup FAILED at $$ts" >&2
       return 1
     fi
-    find /backups -maxdepth 1 \( -name '*.dump' -o -name '*.dump.tmp' \) \
-      -mmin +10080 -delete
+    if ! mv "/backups/$$ts.dump.tmp" "/backups/$$ts.dump"; then
+      echo "database backup publish FAILED at $$ts" >&2
+      return 1
+    fi
+    echo "database backup ok: $$ts.dump"
+  }
+  cleanup_backups() {
+    if ! find /backups -maxdepth 1 \( -name '*.dump' -o -name '*.dump.tmp' \) \
+         -mmin +10080 -delete; then
+      echo "backup cleanup FAILED" >&2
+      return 1
+    fi
   }
   mkdir -p /backups
   if [ "$${BACKUP_CONTINUOUS:-false}" = "true" ]; then
     while true; do
+      if ! cleanup_backups; then
+        echo "backup cleanup failed; retrying in 5m" >&2
+        sleep 300
+        continue
+      fi
       if find /backups -maxdepth 1 -name '*.dump' -mmin -1440 | grep -q .; then
         sleep 86400
       elif ! backup_once; then
@@ -29,6 +41,7 @@ x-backup-command: &backup-command |
     done
   else
     backup_once
+    cleanup_backups
   fi
 
 services:
