@@ -12,7 +12,7 @@ x-backup-command: &backup-command |
     else
       rm -f "/backups/$$ts.dump.tmp"
       echo "database backup FAILED at $$ts" >&2
-      exit 1
+      return 1
     fi
     find /backups -maxdepth 1 \( -name '*.dump' -o -name '*.dump.tmp' \) \
       -mmin +10080 -delete
@@ -20,8 +20,12 @@ x-backup-command: &backup-command |
   mkdir -p /backups
   if [ "$${BACKUP_CONTINUOUS:-false}" = "true" ]; then
     while true; do
-      sleep 86400
-      backup_once
+      if find /backups -maxdepth 1 -name '*.dump' -mmin -1440 | grep -q .; then
+        sleep 86400
+      elif ! backup_once; then
+        echo "database backup failed; retrying in 5m" >&2
+        sleep 300
+      fi
     done
   else
     backup_once
