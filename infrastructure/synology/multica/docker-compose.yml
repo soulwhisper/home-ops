@@ -14,15 +14,17 @@ x-backup-command: &backup-command |
       echo "database backup FAILED at $$ts" >&2
       exit 1
     fi
-    find /backups -maxdepth 1 -name '*.dump' -mmin +10080 -delete
+    find /backups -maxdepth 1 \( -name '*.dump' -o -name '*.dump.tmp' \) \
+      -mmin +10080 -delete
   }
   mkdir -p /backups
-  backup_once
   if [ "$${BACKUP_CONTINUOUS:-false}" = "true" ]; then
     while true; do
       sleep 86400
       backup_once
     done
+  else
+    backup_once
   fi
 
 services:
