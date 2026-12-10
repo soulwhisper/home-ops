@@ -1,0 +1,140 @@
+---
+name: multica
+
+x-backup-command: &backup-command |
+  backup_once() {
+    ts=$$(date -u +%Y%m%dT%H%M%SZ) || return 1
+    export PGPASSWORD="$$POSTGRES_PASSWORD"
+    if ! pg_dump -h postgres -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" \
+         -Fc -f "/backups/$$ts.dump.tmp"; then
+      rm -f "/backups/$$ts.dump.tmp" || true
+      echo "database backup FAILED at $$ts" >&2
+      return 1
+    fi
+    if ! mv "/backups/$$ts.dump.tmp" "/backups/$$ts.dump"; then
+      echo "database backup publish FAILED at $$ts" >&2
+      return 1
+    fi
+    echo "database backup ok: $$ts.dump"
+  }
+  cleanup_backups() {
+    if ! find /backups -maxdepth 1 \( -name '*.dump' -o -name '*.dump.tmp' \) \
+         -mmin +10080 -delete; then
+      echo "backup cleanup FAILED" >&2
+      return 1
+    fi
+  }
+  mkdir -p /backups
+  if [ "$${BACKUP_CONTINUOUS:-false}" = "true" ]; then
+    while true; do
+      if ! cleanup_backups; then
+        echo "backup cleanup failed; retrying in 5m" >&2
+        sleep 300
+        continue
+      fi
+      if find /backups -maxdepth 1 -name '*.dump' -mmin -1440 | grep -q .; then
+        sleep 86400
+      elif ! backup_once; then
+        echo "database backup failed; retrying in 5m" >&2
+        sleep 300
+      fi
+    done
+  else
+    backup_once
+    cleanup_backups
+  fi
+
+services:
+  postgres:
+    image: "pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061"
+    container_name: "multica-postgres"
+    restart: "unless-stopped"
+    env_file:
+      - postgres.sops.env
+    volumes:
+      - "/volume3/docker/multica/postgres:/var/lib/postgresql/data"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+  # Every `up` must finish a fresh backup before backend runs migrations.
+  backup-init:
+    image: "pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061"
+    container_name: "multica-backup-init"
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - postgres.sops.env
+    entrypoint: ["/bin/bash", "-eu", "-c"]
+    command:
+      - *backup-command
+    volumes:
+      - "/volume3/docker/multica/backups:/backups"
+
+  backend:
+    image: "ghcr.io/multica-ai/multica-backend:v0.14.3@sha256:686227573a03c26172b35d9caedf4323fecc39e6ce43d8dfbfe2a007dd601f17"
+    container_name: "multica-backend"
+    restart: "unless-stopped"
+    depends_on:
+      backup-init:
+        condition: service_completed_successfully
+    ports:
+      - "9400:8080/tcp"
+    env_file:
+      - postgres.sops.env
+      - multica.sops.env
+    environment:
+      - "PORT=8080"
+      - "APP_ENV=production"
+      - "FRONTEND_ORIGIN=http://nas.homelab.internal:9401"
+      - "MULTICA_APP_URL=http://nas.homelab.internal:9401"
+      - "MULTICA_PUBLIC_URL=http://nas.homelab.internal:9400"
+      - "MULTICA_DAEMON_SERVER_URL=http://nas.homelab.internal:9400"
+      - "MULTICA_VCS_INTEGRATION_ENABLED=true"
+    volumes:
+      - "/volume3/docker/multica/uploads:/app/data/uploads"
+
+  frontend:
+    image: "ghcr.io/multica-ai/multica-web:v0.14.3@sha256:f08159c177e03af6f0fff74f580a03c602353af3d4cff55c54f8c9b255f567c2"
+    container_name: "multica-frontend"
+    restart: "unless-stopped"
+    depends_on:
+      - backend
+    ports:
+      - "9401:3000/tcp"
+    environment:
+      - "HOSTNAME=0.0.0.0"
+      - "REMOTE_API_URL=http://backend:8080"
+      - "NEXT_PUBLIC_API_URL=http://nas.homelab.internal:9400"
+
+  backup:
+    image: "pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061"
+    container_name: "multica-backup"
+    restart: "unless-stopped"
+    depends_on:
+      backup-init:
+        condition: service_completed_successfully
+    env_file:
+      - postgres.sops.env
+    environment:
+      - "BACKUP_CONTINUOUS=true"
+    entrypoint: ["/bin/bash", "-eu", "-c"]
+    command:
+      - *backup-command
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "find /backups -maxdepth 1 -name '*.dump' -mmin -1560 | grep -q .",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 2
+      start_period: 5m
+    volumes:
+      - "/volume3/docker/multica/backups:/backups"

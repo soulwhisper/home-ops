@@ -416,6 +416,10 @@ BUCKETS: postgres  kopiur  zot
 
 A single [Zot](https://zotregistry.dev) instance acts as a **pull-through cache** for `docker.io`, `ghcr.io`, `quay.io`, `registry.k8s.io`, and `factory.talos.dev`, storing images in the VersityGW S3 `zot` bucket with daily garbage collection and tag retention (5 most recently pushed / 3 most recently pulled per repo). It is the second LAN hop of the node pull chain — `containerd → spegel (P2P) → zot → upstream` — wired via the Talos private mirrors patch (`infrastructure/talos/prod/30-private-mirrors.yaml`): endpoints are `http://nas.homelab.internal:9002/v2/<upstream>` with `overridePath: true`, and `skipFallback: false` lets pulls fall back to the upstream registry when zot or the NAS is down. On-demand sync caches images on first request; `http.compat: ["docker2s2"]` preserves upstream manifest digests and signatures for digest-pinned pulls. Metrics are scraped via the `zot` ScrapeConfig (`up{job="zot"}` doubles as liveness); the zot UI shares port `9002`.
 
+#### Multica
+
+Multica keeps PostgreSQL data, uploaded attachments, and database dumps in separate bind mounts under `/volume3/docker/multica/{postgres,uploads,backups}`. `backup-init` must complete a fresh `pg_dump -Fc` before backend migrations. The daily container repeats database dumps and retains them for seven days using exact-minute expiry. Uploads stay on the NAS backup destination under its existing snapshot/backup policy and are not duplicated by the Multica backup sidecar. Removing the Compose stack does not authorize deleting these directories or running `docker compose down -v`. The healthcheck requires a recent database dump; no restore drill is implied.
+
 #### Scrutiny (SMART Monitoring)
 
 [Scrutiny](https://github.com/AnalogJ/scrutiny) monitors the health of the Synology's NVMe (`/dev/nvme0`, `/dev/nvme1`) and SATA (`/dev/sata1`, `/dev/sata2`) devices via the `starosdev/scrutiny` omnibus image, with direct device passthrough and udev access.
