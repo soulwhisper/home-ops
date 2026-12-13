@@ -2,7 +2,7 @@
 name: bambuddy
 services:
   bambuddy:
-    image: "ghcr.io/maziggy/bambuddy:1.3.2"
+    image: "ghcr.io/maziggy/bambuddy:1.4.0"
     container_name: "bambuddy"
     restart: "unless-stopped"
     network_mode: "host"
