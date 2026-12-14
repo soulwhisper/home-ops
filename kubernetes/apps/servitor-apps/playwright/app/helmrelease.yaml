@@ -30,7 +30,7 @@ spec:
           app:
             image:
               repository: mcr.microsoft.com/playwright
-              tag: v1.65.2-noble
+              tag: v1.66.0-noble
             env:
               HOME: /home/pwuser
             command: ["/bin/bash", "-ec"]
