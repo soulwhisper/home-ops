@@ -103,7 +103,7 @@ services:
       - "/volume3/docker/multica/uploads:/app/data/uploads"
 
   frontend:
-    image: "ghcr.io/multica-ai/multica-web:v0.15.0@sha256:5071add0f822e8eef4e7085bb96764cceb391779fd1e5264a6f0b923cbb30e7e"
+    image: "ghcr.io/multica-ai/multica-web:v0.15.1@sha256:7aefe3178f5171d4e100b6eb8dc5746d417987ceeaca937ac54396df2430520b"
     container_name: "multica-frontend"
     restart: "unless-stopped"
     depends_on:
