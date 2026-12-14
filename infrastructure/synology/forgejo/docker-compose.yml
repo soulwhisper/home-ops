@@ -9,6 +9,9 @@ services:
     ports:
       - "9003:9003/tcp"
       - "9004:9004/tcp"
+    # Reach Multica through its NAS-published port; the runner retains the stack alias.
+    extra_hosts:
+      - "nas.homelab.internal:host-gateway"
     environment:
       - "DEFAULT_UI_LOCATION=Asia/Shanghai"
       - "USER_UID=1026"
