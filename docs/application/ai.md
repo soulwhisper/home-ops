@@ -409,8 +409,9 @@ Frigate is the 24/7 trigger layer AND the event describer: 0.18 native GenAI (`o
 ### Multica
 
 - **Runs on the NAS** through doco-cd: backend/API and daemon connections use `http://nas.homelab.internal:9400`; the Web UI uses `http://nas.homelab.internal:9401`. Both ports are intentionally published on all NAS interfaces for the trusted homelab VLAN, with no public ingress; internet exposure requires an HTTPS reverse proxy or tunnel. The nix-ops runtime connects outbound to the backend and exposes no listener.
-- Backend, frontend, and CLI release `v0.14.3` are aligned. PostgreSQL uses pgvector's PG17 image, pinned by digest. Redis, collab, and server-side LLM helpers remain disabled.
-- Database credentials live in `postgres.sops.env`; backend authentication, VCS token encryption, and Feishu credential encryption secrets live separately in `multica.sops.env`. Without SMTP, sign-in verification codes are read from backend logs. `/readyz` verifies both database connectivity and completed migrations.
+- Backend, frontend, and CLI release `v0.15.0` are aligned. PostgreSQL uses pgvector's PG17 image, pinned by digest. Redis, collab, and server-side LLM helpers remain disabled.
+- Database credentials live in `postgres.sops.env`; backend authentication, VCS token encryption, SMTP, and Feishu credential encryption secrets live separately in `multica.sops.env`. SMTP senders must permit account/password authentication inside TLS and allow the account to send as `SMTP_FROM_EMAIL`; OAuth2-only senders such as Outlook.com are unsuitable. Without SMTP, sign-in verification codes are read from backend logs. `/readyz` verifies both database connectivity and completed migrations.
+- GitHub agent operations use repository-scoped fine-grained tokens on the runtime. GitHub App integration is disabled because its OAuth callback and public webhook requirements do not fit this LAN-only deployment; no `GITHUB_APP_*` variables are configured.
 - PostgreSQL, uploads, and backups live under `/volume3/docker/multica`. `backup-init` completes a fresh database dump before backend migrations can start, and the daily sidecar retains dumps for seven days. Uploads remain on the NAS backup destination under its existing snapshot/backup policy; the Multica sidecar does not duplicate them into another archive.
 
 ### Hindsight
