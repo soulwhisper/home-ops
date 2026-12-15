@@ -182,5 +182,17 @@
         commitMessageTopic: "{{{groupName}}} group",
       },
     },
+    {
+      description: "Multica Group",
+      groupName: "Multica",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/multica-web$/",
+        "/\\/multica-backend$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
   ],
 }
