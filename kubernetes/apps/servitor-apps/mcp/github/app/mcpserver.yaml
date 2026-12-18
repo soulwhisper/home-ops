@@ -5,7 +5,7 @@ kind: MCPServer
 metadata:
   name: mcp-github
 spec:
-  image: ghcr.io/github/github-mcp-server:v2.3.0
+  image: ghcr.io/github/github-mcp-server:v2.4.1
   args: ["http"]
   transport: streamable-http
   mcpPort: 8082
