@@ -183,6 +183,18 @@
       },
     },
     {
+      description: "Trendradar Group",
+      groupName: "Trendradar",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/trendradar$/",
+        "/\\/trendradar-mcp$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
       description: "Multica Group",
       groupName: "Multica",
       matchDatasources: ["docker"],
