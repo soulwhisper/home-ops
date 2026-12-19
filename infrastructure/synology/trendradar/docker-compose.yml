@@ -2,7 +2,7 @@
 name: trendradar
 services:
   trendradar:
-    image: "docker.io/wantcat/trendradar:6.12.0"
+    image: "docker.io/wantcat/trendradar:6.13.0"
     container_name: "trendradar"
     restart: "unless-stopped"
     user: "0:0"
