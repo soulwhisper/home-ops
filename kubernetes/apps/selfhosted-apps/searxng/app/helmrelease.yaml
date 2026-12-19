@@ -29,7 +29,7 @@ spec:
           app:
             image:
               repository: ghcr.io/searxng/searxng
-              tag: 2026.12.18-2396f9f9c
+              tag: 2026.12.19-d32e8c0b9
             env:
               SEARXNG_PORT: &port 8080
               SEARXNG_VALKEY_URL: "redis://:$(SEARXNG_VALKEY_PASSWORD)@searxng-dragonfly.selfhosted-apps.svc.cluster.local:6379"
