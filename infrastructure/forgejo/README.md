@@ -1,7 +1,7 @@
 # Forgejo ai-ops ticket layer (GitOps-tracked)
 
-Truth for the **static content** of the `homelab-tickets` repo on Forgejo
-(`nas.homelab.internal:9003`). Two kinds of files live here:
+This directory owns only the **static content** of `homelab-tickets`.
+The Forgejo server and Actions runner must be provisioned separately.
 
 | Dir | Syncs to | Content |
 |---|---|---|
@@ -9,8 +9,8 @@ Truth for the **static content** of the `homelab-tickets` repo on Forgejo
 | `workflows/` | `homelab-tickets/.forgejo/workflows/` | Repo workflows (manual dispatch only — no cron, no auto-fixers) |
 
 **Not tracked here** (by design): the tickets themselves (Forgejo issues) and
-`learnings/` (agent-written memories). Those are data; they live and die in
-the tickets repo and are covered by NAS backup, never by this repository.
+`learnings/` (agent-written memories). Back up the Forgejo database and
+repository data together. Syncing these files cannot recover either.
 
 Ticket intake is implemented by the webhook-relay's single, serialized consumer
 (`kubernetes/apps/monitoring-system/webhook-relay/app/ticket_consumer.py`), not a
@@ -80,36 +80,14 @@ must not be automatically redispatched. See `skills/lessons.md` for the
 artifact contract and the `homelab-tickets` operator skill for dispatch
 recovery and recall.
 
-## Runner
+## Service requirements
 
-The actions runner that executes these workflows is deployed on the NAS via
-doco-cd as part of `infrastructure/synology/forgejo/`. The Forgejo service owns
-the `nas.homelab.internal` Compose network alias so the runner and its job
-containers reach it directly without routing through the NAS LAN address.
-The live `register` flow never completed on the NAS, so the pre-registered runner
-identity (`FORGEJO_RUNNER_UUID`/`FORGEJO_RUNNER_TOKEN`) lives in
-`forgejo-runner.sops.env` (age key: doco-cd's NAS-side `sops_token`); the
-compose command writes `/data/.runner` from it on every start — git is the
-source of truth. If Forgejo's DB is rebuilt, re-register a runner and update
-the sops file. NAS HTTP and the Docker socket's host-control privilege
-remain explicit accepted risks; a read-only socket mount is not isolation.
+The webhook relay, KRR, Forgejo MCP and cluster Homepage target
+`http://10.10.0.100:9003`. Sync, the lessons workflow and Multica use
+`http://nas.homelab.internal:9003`. Both addresses must reach the same
+Forgejo instance. Without it, issue delivery, ticket access and lessons
+are unavailable even if the Kubernetes workloads are healthy.
 
-The container explicitly runs as root for NAS socket/data access; only trusted,
-operator-authored workflows belong on it. The Forgejo MCP allowlist permits
-ticket writes and repository reads, not workflow changes or dispatch, despite
-the shared PAT's repository-write scope for the manual lessons workflow.
-
-## Access paths
-
-- **Canonical/direct: `http://10.10.0.100:9003`** — always served by the NAS.
-  Cluster consumers (webhook-relay, KRR, mcp-forgejo) and both Homepage
-  instances use this endpoint; no cluster gateway is required.
-- **NAS alias: `http://nas.homelab.internal:9003`** — used by the runner and
-  other NAS-side flows through the Compose network. Doco-cd and lesson
-  workflows stay on the NAS regardless of cluster state.
-- SSH clones: `SSH_DOMAIN=nas.homelab.internal` on port 9004.
-- **Login**: local Forgejo accounts only. The `git.noirprime.com` gateway and
-  Authentik OIDC blueprint are archived. Local admin remains the break-glass
-  account. [Gateway and OIDC recovery steps](../../.archived/kubernetes/networking/forgejo-proxy/README.md)
-  cover the manifests, DNS, Authentik mounts, and authentication-source
-  restoration.
+The lessons workflow needs a trusted runner with access to the Forgejo API,
+the repository and the configured LLM endpoint. Restrict it to
+operator-authored workflows.
