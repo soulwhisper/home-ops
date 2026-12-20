@@ -2,12 +2,11 @@
 # This file is not managed by doco-cd because it can't manage itself
 # Manual deploy on NAS: /volume3/docker/doco-cd/docker-compose.yml
 
-secrets:
-  sops_token:
-    file: /volume3/docker/sops_token
 services:
   app:
+    image: ghcr.io/kimdre/doco-cd:0.142.0
     container_name: doco-cd
+    restart: unless-stopped
     environment:
       LOG_LEVEL: info
       POLL_CONFIG: |-
@@ -16,6 +15,11 @@ services:
           interval: 300
       DEPLOY_CONFIG_BASE_DIR: ./infrastructure/synology
       SOPS_AGE_KEY_FILE: /run/secrets/sops_token
+    secrets:
+      - sops_token
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - data:/data
     healthcheck:
       test:
         - CMD
@@ -24,12 +28,9 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-    image: ghcr.io/kimdre/doco-cd:0.142.0
-    restart: unless-stopped
-    secrets:
-      - sops_token
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - data:/data
+
+secrets:
+  sops_token:
+    file: /volume3/docker/sops_token
 volumes:
   data: {}
