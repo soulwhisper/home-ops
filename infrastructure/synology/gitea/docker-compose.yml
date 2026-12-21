@@ -5,6 +5,7 @@ services:
     image: "docker.io/gitea/gitea:28.5.0-rootless"
     container_name: "gitea"
     restart: "unless-stopped"
+    user: "1026:100"
     env_file:
       - gitea.sops.env
     extra_hosts:
