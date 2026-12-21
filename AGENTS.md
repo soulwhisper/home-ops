@@ -21,7 +21,7 @@ commands.
 | `kubernetes/bootstrap/` | Initial Helmfile bootstrap, not the normal permanent-change path. |
 | `infrastructure/` | Recorded intended state for Talos and non-cluster infrastructure. Surface disagreement with live state rather than silently choosing one side. |
 | `infrastructure/talos/` | Talos source patches and versions. Regenerate derived output; never hand-edit `clusterconfig/`. |
-| `infrastructure/forgejo/` | Authoritative static skills and workflows for the tickets repository. After changing `skills/` or `workflows/`, the operator must run `just forgejo sync`. |
+| `infrastructure/gitea/` | Authoritative static skills and workflows for the tickets repository. After changing `skills/` or `workflows/`, the operator must run `just gitea sync`. |
 | `.archived/` | Inert historical definitions outside Flux reconciliation. Preserve archived manifests and their canonical Flux paths. |
 | `docs/`, `mkdocs.yml` | Published user documentation and site configuration. |
 | `.omp/` | Supervised incident commands and repository-specific skills. |
@@ -75,7 +75,7 @@ state.
 | Task | Read first |
 | --- | --- |
 | Cluster, Talos, storage, networking, secrets, or infrastructure | [homelab-gitops](.omp/skills/homelab-gitops/SKILL.md) |
-| Ticket queue, incident fix/closure, lessons, or recall | [homelab-tickets](.omp/skills/homelab-tickets/SKILL.md), then `infrastructure/forgejo/skills/README.md` and `infrastructure/forgejo/skills/acceptance.md` |
+| Ticket queue, incident fix/closure, lessons, or recall | [homelab-tickets](.omp/skills/homelab-tickets/SKILL.md), then `infrastructure/gitea/skills/README.md` and `infrastructure/gitea/skills/acceptance.md` |
 | Victoria metrics, logs, traces, or observability reports | [victoria-reports](.omp/skills/victoria-reports/SKILL.md) |
 | Supervised incident `run` or `resume` | `.omp/README.md` and the named contract under `.omp/commands/` |
 
@@ -90,7 +90,7 @@ cookbooks, or application-archive checklist in new instructions.
 - Use UTF-8, LF, two-space indentation, final newlines, relative links, and the
   surrounding document's placeholder and command style.
 - Keep public incident PRs terse: what changed, one line why, and
-  `homelab-tickets#<N>`. Incident evidence and internal detail stay in Forgejo.
+  `homelab-tickets#<N>`. Incident evidence and internal detail stay in Gitea.
 - After pushing, follow checks for the exact head revision. Pending, skipped,
   unreadable, or stale-head checks are not green.
 - After a requested post-merge check, bind verification to the recorded merge
@@ -114,4 +114,4 @@ Use the narrowest checks that cover the changed inputs:
   `.github/workflows/docs.yaml` when `docs/` or `mkdocs.yml` changes.
 
 `just lint` is the canonical full-repository lint command. Never use
-`apply-ks`, `reconcile`, or `forgejo sync` as documentation validation.
+`apply-ks`, `reconcile`, or `gitea sync` as documentation validation.

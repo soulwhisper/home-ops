@@ -13,9 +13,9 @@ import re
 import sys
 import urllib.request
 
-FORGEJO_API = os.environ["FORGEJO_API"].rstrip("/")
+GITEA_API = os.environ["GITEA_API"].rstrip("/")
 REPO = os.environ["REPO"]
-TOKEN = os.environ["FORGEJO_TOKEN"]
+TOKEN = os.environ["TICKETS_TOKEN"]
 LLM_API_BASE = os.environ["LLM_API_BASE"].rstrip("/")
 LLM_API_KEY = os.environ["LLM_API_KEY"]
 LLM_MODEL = os.environ.get("LLM_MODEL", "agent")
@@ -23,6 +23,8 @@ TICKET = os.environ["TICKET"]
 RUN_ID = os.environ.get("RUN_ID", "")
 ACTION_KEY = os.environ.get("ACTION_KEY", "")
 
+if not re.fullmatch(r"[1-9][0-9]*", TICKET):
+    sys.exit("TICKET must be a positive issue number")
 if ACTION_KEY and not RUN_ID:
     sys.exit("RUN_ID is required when ACTION_KEY is set")
 if RUN_ID and not ACTION_KEY:
@@ -63,7 +65,7 @@ def post_json(url, headers, body):
 
 
 def get_all(url, headers, limit=50):
-    """GET every page of a Forgejo list endpoint (server caps page size at 50)."""
+    """GET every page of a Gitea list endpoint (server caps page size at 50)."""
     items, page = [], 1
     while True:
         batch = get_json(f"{url}?limit={limit}&page={page}", headers)
@@ -74,7 +76,7 @@ def get_all(url, headers, limit=50):
 
 
 def workflow_timestamp(value):
-    """Parse Forgejo timestamps, treating its zero time as absent."""
+    """Parse Gitea timestamps, treating its zero time as absent."""
     if not value or value.startswith("0001-"):
         return None
     parsed = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
@@ -82,34 +84,18 @@ def workflow_timestamp(value):
 
 
 def current_workflow_run():
-    """Find the unique active supervised dispatch that is executing this script."""
-    matches = []
-    terminal = {"success", "failure", "cancelled", "skipped"}
-    page = 1
-    while True:
-        payload = get_json(
-            f"{FORGEJO_API}/repos/{REPO}/actions/runs?limit=50&page={page}", forgejo
-        )
-        runs = payload if isinstance(payload, list) else payload.get("workflow_runs", [])
-        for run in runs:
-            if run.get("workflow_id") != "lessons.yml" or run.get("status") in terminal:
-                continue
-            event = json.loads(run.get("event_payload") or "{}")
-            if run.get("prettyref") != "main" and event.get("ref") != "refs/heads/main":
-                continue
-            inputs = event.get("inputs") or {}
-            if (
-                str(inputs.get("ticket")) == TICKET
-                and str(inputs.get("run_id")) == RUN_ID
-                and str(inputs.get("action_key")) == ACTION_KEY
-            ):
-                matches.append(run)
-        if len(runs) < 50:
-            break
-        page += 1
-    if len(matches) != 1:
-        sys.exit(f"expected one active lessons workflow run, found {len(matches)}")
-    return matches[0]
+    """Bind the keyed result to this dispatch, not a similarly named run."""
+    run_id = int(os.environ["WORKFLOW_RUN_ID"])
+    run = get_json(f"{GITEA_API}/repos/{REPO}/actions/runs/{run_id}", gitea)
+    if (
+        run["id"] != run_id
+        or run["event"] != "workflow_dispatch"
+        or run["path"] != "lessons.yml@refs/heads/main"
+        or run["display_title"] != f"lesson {TICKET} {RUN_ID} {ACTION_KEY}"
+        or run["status"] != "in_progress"
+    ):
+        sys.exit("unexpected lessons workflow run identity or status")
+    return run
 
 
 def slugify(title):
@@ -118,11 +104,11 @@ def slugify(title):
     return slug[:60] or "lesson"
 
 
-forgejo = {"Authorization": f"token {TOKEN}", "Accept": "application/json"}
-issue = get_json(f"{FORGEJO_API}/repos/{REPO}/issues/{TICKET}", forgejo)
+gitea = {"Authorization": f"token {TOKEN}", "Accept": "application/json"}
+issue = get_json(f"{GITEA_API}/repos/{REPO}/issues/{TICKET}", gitea)
 # Every page: later comments carry the Holmes investigation, resolution and
 # closing evidence the lesson must be distilled from.
-comments = get_all(f"{FORGEJO_API}/repos/{REPO}/issues/{TICKET}/comments", forgejo)
+comments = get_all(f"{GITEA_API}/repos/{REPO}/issues/{TICKET}/comments", gitea)
 
 with open("skills/lessons.md", encoding="utf-8") as f:
     fmt = f.read()
@@ -161,11 +147,12 @@ if text == "NO_LESSON":
         run_line = f"aiops_run: {RUN_ID}"
         workflow_run_line = f"aiops_workflow_run: {WORKFLOW_RUN['id']}"
         required_lines = (no_lesson_marker, action_marker, run_line, workflow_run_line)
-        trigger_id = (WORKFLOW_RUN.get("trigger_user") or {}).get("id")
-        if trigger_id is None:
-            sys.exit("workflow run has no trigger_user identity")
-        started = workflow_timestamp(WORKFLOW_RUN.get("created"))
-        stopped = workflow_timestamp(WORKFLOW_RUN.get("stopped"))
+        trigger_id = (WORKFLOW_RUN.get("trigger_actor") or {}).get("id")
+        started = workflow_timestamp(WORKFLOW_RUN.get("created_at"))
+        if not started or trigger_id is None:
+            sys.exit("workflow run has no trigger identity or creation time")
+        if get_json(f"{GITEA_API}/user", gitea)["id"] != trigger_id:
+            sys.exit("tickets token must belong to the dispatching user")
         already_present = False
         for comment in comments:
             body = comment.get("body") or ""
@@ -175,16 +162,14 @@ if text == "NO_LESSON":
             if (comment.get("user") or {}).get("id") != trigger_id:
                 continue
             created = workflow_timestamp(comment.get("created_at"))
-            if started and (created is None or created < started):
-                continue
-            if stopped and (created is None or created > stopped):
+            if created is None or created < started:
                 continue
             already_present = True
             break
         if not already_present:
             post_json(
-                f"{FORGEJO_API}/repos/{REPO}/issues/{TICKET}/comments",
-                {**forgejo, "Content-Type": "application/json"},
+                f"{GITEA_API}/repos/{REPO}/issues/{TICKET}/comments",
+                {**gitea, "Content-Type": "application/json"},
                 {
                     "body": (
                         f"{no_lesson_marker}\n{action_marker}\n"

@@ -27,7 +27,7 @@ flowchart TB
         VMCP-SEARCH["search<br/>(3 servers: web/news/docs)"]
         VMCP-CLUSTER["cluster<br/>(6 servers: monitoring/k8s)"]
         VMCP-GITHUBRO["github-ro<br/>(1 server: read-only code)"]
-        VMCP-AGENT["agent<br/>(1 server: forgejo)"]
+        VMCP-AGENT["agent<br/>(1 server: gitea)"]
         VMCP-BROWSER["browser<br/>(1 server: Playwright)"]
         VMCP-GITHUBPR["github-pr<br/>(1 server: branch/commit/PR)"]
     end
@@ -150,7 +150,7 @@ the canonical `/mcp` upstream):
 | `/mcp/search`  | `vmcp-search` | firecrawl, context7, trendradar                               | `mcp_search`                   | open-webui |
 | `/mcp/cluster` | `vmcp-cluster`| kubernetes, fluxcd, victoria-logs/-metrics/-traces   | `mcp_cluster`                  | none in-cluster (operator key) |
 | `/mcp/github-ro` | `vmcp-github-ro` | github-ro (read-only mode + lockdown; repos/issues/pull_requests) | `mcp_github_ro`            | none in-cluster (operator key) |
-| `/mcp/agent`   | `vmcp-agent`  | forgejo (ticket RW)                                           | `mcp_agent`                    | external operator agents only |
+| `/mcp/agent`   | `vmcp-agent`  | gitea (ticket RW)                                           | `mcp_agent`                    | external operator agents only |
 | `/mcp/browser` | `vmcp-browser`| playwright (Chromium via pod-local CDP proxy)                 | `mcp_browser`                  | none (reserved)                    |
 | `/mcp/github-pr` | `vmcp-github-pr` | github-pr (branch/commit/create PR, no merge)              | `mcp_github_pr`                | none (reserved)                    |
 
@@ -173,13 +173,10 @@ new permission class; a new server joins the matching existing group.
 **Tool filtering** lives at the gateway (`backend.mcp.authorization` CEL,
 Allow = default-deny; `config/mcp/filters.yaml`), not toolhive — toolhive's
 filter middleware is broken for vmcp Modern backends (SEP-2322 envelope
-loss, 2026-10-10). Only servers without an upstream token boundary are
-CEL-filtered (firecrawl, trendradar, victoria-logs, victoria-metrics, and
-prefix-allowed victoria-traces); github,
-forgejo, kubernetes, fluxcd are bounded by their upstream tokens/SAs and
-full-allowed by prefix. Allowlists are version-tracked: each filtered
-server's `mcpserver.yaml` names the image tag the tool names were
-enumerated from (live, 2026-10-20) — re-verify whenever that image tag changes.
+loss). The search, cluster and agent tiers use tool allowlists alongside
+upstream token and service-account permissions. The agent tier also checks
+consolidated Gitea methods on `tools/call`. Recheck the tool names and method
+arguments whenever a filtered server image changes.
 This requires the vmcp **optimizer to stay off**: it masks real tool names
 behind `find_tool`/`call_tool` meta-tools that gateway authorization cannot
 see through (removed 2026-10; also dropped the vmcp embeddings dependency).
@@ -195,7 +192,7 @@ newest call fingerprint: historical retry triads cannot deny new tools or
 arguments, while identical retries still block. This prevents denied attempts
 from permanently locking a trace. Scope decision (2026-10-20): search is
 the tier where untrusted web content reaches an unguarded lane (any `uncensored`- or `persona`-lane consumer). The ExtMCP sidecar additionally scans MCP tool content
-because forgejo ticket bodies carry alert/log-derived (untrusted) strings.
+because Gitea ticket bodies carry alert/log-derived (untrusted) strings.
 DSH Web now uses only the unguarded `uncensored` lane or direct DeepSeek and
 the search/cluster tiers; those LLM calls are not covered by the agent
 promptGuard. The browser and github-pr tiers have no current consumer. The
@@ -349,19 +346,17 @@ The smart-home control server is archived with the smart-home stack under the
 
 | Server       | Transport             | Notes                                       |
 | ------------ | --------------------- | ------------------------------------------- |
-| forgejo      | Streamable HTTP :8080 | Requires a separately managed Forgejo API at `10.10.0.100:9003`. vMCP forwards the repo-scoped `pat_tickets`. |
+| Gitea        | Streamable HTTP :8080 | `mcp-gitea` connects to the [NAS server](catalog.md) at `10.10.0.100:9003`. vMCP sends `gitea.pat_tickets` as a per-request bearer. |
 
-Forgejo's `pat_tickets` retains repository-write scope for the manual lessons
-workflow, so the guard is the token's Forgejo-side permission scope itself.
-A model-facing `MCPToolConfig` allowlist was tried and removed the same day
-(2026-10-10): toolhive v0.51.4's filter middleware re-encodes `tools/list`
-through a lossy struct that strips the SEP-2322 `resultType` envelope, which
-vmcp rejects for Modern-era backends — the forgejo backend circuit-broke out
-of its group until the filter was dropped. Permission filtering now lives at
-the gateway where needed (see filters.yaml); the only `MCPToolConfig` was the
-hindsight banks' description override and it is archived with those proxies, so
-none remain. No draftbox or
-broad user PAT was provisioned.
+The official Gitea MCP server exposes `list_issues`, `issue_read`, `issue_write`,
+`label_read` and `search_issues`. The `/mcp/agent` gateway accepts only these
+`mcp-gitea_` tools. Its request guardrail limits repository operations to
+`soulwhisper/homelab-tickets`: read issues, comments and labels, update issues,
+add or edit comments, and add or remove issue labels. Search is owner-wide;
+use a dedicated account with access only to the ticket repository. Issue
+creation, comment deletion, attachments, repository administration and Actions
+dispatch are not operator MCP operations. Callers must go through the gateway,
+not directly to the internal vMCP service.
 
 #### browser (no current consumer)
 
@@ -412,7 +407,7 @@ Frigate is the 24/7 trigger layer AND the event describer: 0.18 native GenAI (`o
 - Backend, frontend, and CLI release `v0.15.0` are aligned. PostgreSQL uses pgvector's PG17 image, pinned by digest. Redis, collab, and server-side LLM helpers remain disabled.
 - Database credentials live in `postgres.sops.env`; backend authentication, VCS token encryption, SMTP, and Feishu credential encryption secrets live separately in `multica.sops.env`. SMTP senders must permit account/password authentication inside TLS and allow the account to send as `SMTP_FROM_EMAIL`; OAuth2-only senders such as Outlook.com are unsuitable. Without SMTP, sign-in verification codes are read from backend logs. `/readyz` verifies both database connectivity and completed migrations.
 - GitHub agent operations use repository-scoped fine-grained tokens on the runtime. GitHub App integration is disabled because its OAuth callback and public webhook requirements do not fit this LAN-only deployment; no `GITHUB_APP_*` variables are configured.
-- The self-hosted Git integration requires a separately managed Forgejo service at `http://nas.homelab.internal:9003` with webhooks targeting the Multica API. The backend maps `nas.homelab.internal` to the Docker host gateway. `MULTICA_VCS_SECRET_KEY` must be a single-line base64-encoded 32-byte key without a trailing newline.
+- The self-hosted Git integration uses the NAS Gitea service at `http://nas.homelab.internal:9003` with webhooks targeting the Multica API. The backend maps `nas.homelab.internal` to the Docker host gateway. `MULTICA_VCS_SECRET_KEY` must be a single-line base64-encoded 32-byte key without a trailing newline.
 - PostgreSQL, uploads, and backups live under `/volume3/docker/multica`. `backup-init` completes a fresh database dump before backend migrations can start, and the daily sidecar retains dumps for seven days. Uploads remain on the NAS backup destination under its existing snapshot/backup policy; the Multica sidecar does not duplicate them into another archive.
 
 ### Hindsight
@@ -432,7 +427,7 @@ Frigate is the 24/7 trigger layer AND the event describer: 0.18 native GenAI (`o
 ### Archived
 
 - **Buzz** (relay + buzz-agent-omp) — buzz-agent-omp removed 2026-08-28; buzz-relay removed 2026-09-09, superseded by hermes' native webhook ingestion (`/p/<profile>/webhooks/<route>`, HMAC); manifests deleted from git. Its CNPG DB, Dragonfly, and Ceph bucket are retained in-cluster for manual cleanup.
-- **Fast-Note-Sync** — removed 2026-09-09, manifests deleted from git; the draftbox-via-forgejo-MCP successor was never implemented and is dropped. Dropbox MCP was evaluated and rejected (beta, DCR-limited clients, short-lived tokens, cloud round-trip for local data)
+- **Fast-Note-Sync** — removed 2026-09-09, manifests deleted from git; Dropbox MCP was evaluated and rejected (beta, DCR-limited clients, short-lived tokens, cloud round-trip for local data)
 - **Devbox** — removed from cluster 2026-08-05; image retained in `soulwhisper/containers` as an ad-hoc exec sandbox.
 - **llama.cpp (llama-qwen3)** — archived 2026-08-28; all local lanes moved to the MacStudio.
 

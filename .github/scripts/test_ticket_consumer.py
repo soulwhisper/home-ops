@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2025-2026 soulwhisper (https://github.com/soulwhisper)
 # SPDX-License-Identifier: Apache-2.0
-"""Exercise the ticket HTTP service against an isolated Forgejo API fixture."""
+"""Exercise the ticket HTTP service against an isolated Gitea API fixture."""
 import copy
 import importlib.util
 import json
@@ -27,7 +27,7 @@ class TicketLifecycleTest(unittest.TestCase):
         self.comments = {}
         self.fail_after_create = False
         self.index_lag = False  # simulate a search index that has not caught up
-        self.unpaginated = False  # simulate Forgejo's comments endpoint (17.0.0) ignoring page/limit
+        self.unpaginated = False
         self.searches = 0
         owner = self
 
@@ -78,8 +78,8 @@ class TicketLifecycleTest(unittest.TestCase):
                 self.reply(200, owner.issues[number - 1])
 
         self.api = HTTPServer(("127.0.0.1", 0), API)
-        backend = TICKETS.Forgejo(f"http://127.0.0.1:{self.api.server_port}", "fixture-token")
-        handler = type("Consumer", (TICKETS.Handler,), {"forgejo": backend})
+        backend = TICKETS.Gitea(f"http://127.0.0.1:{self.api.server_port}", "fixture-token")
+        handler = type("Consumer", (TICKETS.Handler,), {"gitea": backend})
         self.consumer = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         self.threads = []
         for server in (self.api, self.consumer):
@@ -201,12 +201,12 @@ class TicketLifecycleTest(unittest.TestCase):
         self.issues.extend({"number": n + 1, "body": "other incident", "state": "open"} for n in range(120))
         self.deliver()
         scans = []
-        original = TICKETS.Forgejo.pages
-        TICKETS.Forgejo.pages = lambda inst, path: (scans.append(path), original(inst, path))[1]
+        original = TICKETS.Gitea.pages
+        TICKETS.Gitea.pages = lambda inst, path: (scans.append(path), original(inst, path))[1]
         try:
             self.assertEqual(self.deliver()["action"], "duplicate")
         finally:
-            TICKETS.Forgejo.pages = original
+            TICKETS.Gitea.pages = original
         self.assertFalse(any(p.startswith("/issues?") for p in scans))
 
     def test_exact_replay_does_not_undo_human_close_but_new_failure_reopens(self):
@@ -248,9 +248,7 @@ class TicketLifecycleTest(unittest.TestCase):
         self.assertEqual(len(self.comments[51]), 51)
 
     def test_unpaginated_comments_endpoint_terminates(self):
-        # Forgejo 17.0.0's comments endpoint ignores page/limit and returns the
-        # whole collection for every page — without the seen guard pages()
-        # never terminates on a ticket with >=50 comments (homelab-tickets#54).
+        # Repeating a full page must not block delivery or defeat replay suppression.
         self.unpaginated = True
         self.deliver()
         self.comments[1] = [{"id": n, "body": "old"} for n in range(53)]
@@ -314,7 +312,7 @@ class HolmesInvestigationTest(unittest.TestCase):
         self.api = HTTPServer(("127.0.0.1", 0), API)
         threading.Thread(target=self.api.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{self.api.server_port}"
-        self.investigator = TICKETS.Investigator(base, TICKETS.Forgejo(base, "fixture-token"), timeout=5)
+        self.investigator = TICKETS.Investigator(base, TICKETS.Gitea(base, "fixture-token"), timeout=5)
         threading.Thread(target=self.investigator.run, daemon=True).start()
         self.finding = {"source": "PROMETHEUS", "aggregation_key": "PodUnhealthy", "title": "Pod unhealthy",
                         "subject": {"kind": "Pod", "name": "example", "namespace": "default"}}

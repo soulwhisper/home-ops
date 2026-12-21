@@ -14,10 +14,12 @@ area/github:
   - changed-files:
       - any-glob-to-any-file:
           - ".github/**/*"
-area/forgejo:
+area/gitea:
   - changed-files:
       - any-glob-to-any-file:
-          - "infrastructure/forgejo/**/*"
+          - "infrastructure/gitea/**/*"
+          - "infrastructure/synology/gitea/**/*"
+          - "kubernetes/apps/servitor-apps/mcp/gitea/**/*"
 area/kubernetes:
   - changed-files:
       - any-glob-to-any-file:

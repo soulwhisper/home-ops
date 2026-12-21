@@ -28,7 +28,7 @@ data:
     layout:
       Status:                 # ALL widget apps + ESXi; 2 internal columns like
         style: row            # Service/Observability (weights pair the rows:
-        columns: 2            # pairs: nas+openwrt / unifi+forgejo / esxi
+        columns: 2            # pairs: nas+openwrt / unifi+gitea / esxi
       Service:
         style: row
         columns: 2
@@ -111,16 +111,16 @@ data:
               url: https://10.10.0.200:9801
               username: {{HOMEPAGE_VAR_UNIFI_USERNAME}}
               password: {{HOMEPAGE_VAR_UNIFI_PASSWORD}}
-        - Forgejo:
+        - Gitea:
             href: http://10.10.0.100:9003
-            icon: /icons/forgejo.svg
+            icon: /icons/gitea.svg
             weight: 75
             widget:
               type: customapi
               # Direct NAS HTTP endpoint; PAT from 1Password
               url: http://10.10.0.100:9003/api/v1/repos/soulwhisper/homelab-tickets
               headers:
-                Authorization: "token {{HOMEPAGE_VAR_FORGEJO_PAT}}"
+                Authorization: "token {{HOMEPAGE_VAR_GITEA_PAT}}"
               refreshInterval: 60000
               mappings:
                 - { field: open_issues_count, label: "Open Issues", format: number }

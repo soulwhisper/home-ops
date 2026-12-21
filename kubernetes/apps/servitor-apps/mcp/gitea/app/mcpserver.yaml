@@ -1,0 +1,49 @@
+---
+# yaml-language-server: $schema=https://soulwhisper.github.io/k8s-schemas/toolhive.stacklok.dev/mcpserver_v1beta1.json
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServer
+metadata:
+  name: mcp-gitea
+spec:
+  groupRef:
+    name: agent
+  image: docker.gitea.com/gitea-mcp-server:1.14.0
+  transport: streamable-http
+  mcpPort: 8080
+  # The image uses CMD, not ENTRYPOINT. Keep the executable and HTTP defaults;
+  # vMCP supplies the per-request bearer, never a global token in this pod.
+  env:
+    - name: MCP_MODE
+      value: http
+    - name: GITEA_HOST
+      value: http://10.10.0.100:9003
+    # The gateway also restricts the methods of these consolidated tools.
+    - name: GITEA_TOOLS
+      value: list_issues,issue_read,issue_write,label_read,search_issues
+  podTemplateSpec:
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: mcp
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

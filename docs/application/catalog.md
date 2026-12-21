@@ -131,6 +131,7 @@ Managed by [doco-cd](https://github.com/soulwhisper/home-ops/tree/main/infrastru
 | App | Purpose |
 | --- | --- |
 | [Bambuddy](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/bambuddy/docker-compose.yml) | Bambu Lab 3D printer monitor |
+| [Gitea](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/gitea/docker-compose.yml) | Git hosting and incident tickets; HTTP `9003`, SSH `9004`, no Actions runner |
 | [Hindsight](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/hindsight/docker-compose.yml) | AI memory service (moved out of the cluster; data lives on the NAS) |
 | [Multica](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/multica/docker-compose.yml) | Agent task coordination, Web/API, PostgreSQL, and daily database dumps |
 | [Homepage](https://github.com/soulwhisper/home-ops/tree/main/infrastructure/synology/homepage) | Standalone replacement or fallback for the cluster dashboard: same status sidebar and layout, with NAS services |
@@ -174,7 +175,7 @@ The [MCP index](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/app
 | [Context](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/context/ks.yaml) | Context7 documentation retrieval |
 | [Firecrawl](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/firecrawl/ks.yaml) | Web scraping tools |
 | [FluxCD](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/fluxcd/ks.yaml) | Read-only Flux inspection |
-| [Forgejo](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/forgejo/ks.yaml) | Operator ticket tools |
+| [Gitea](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/gitea/ks.yaml) | Operator ticket tools |
 | [GitHub](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/github/ks.yaml) | Read-only search and separate branch/commit/pull-request tools |
 | [Kubernetes](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/kubernetes/ks.yaml) | Kubernetes inspection tools |
 | [Playwright MCP](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/playwright/ks.yaml) | Browser automation tools using the standalone browser runtime |

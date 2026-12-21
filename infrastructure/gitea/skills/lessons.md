@@ -62,8 +62,8 @@ No reusable lesson was found for this ticket; recorded for this run.
 
 A repeat dispatch skips the write only when the same already-fetched comment
 contains all four exact lines and its `user.id` equals the adopted run's
-`trigger_user.id`, with `created_at` at or after the run's `created` and, only
-when `stopped` is nonzero, at or before `stopped`. `NO_LESSON` recovery requires
+`trigger_actor.id`, with `created_at` at or after the run's `created_at` and, only
+when `completed_at` is nonzero, at or before `completed_at`. `NO_LESSON` recovery requires
 this run-bound author/time evidence in addition to all four lines; marker text
 alone cannot prove the workflow produced the result. Workflow success alone is
 insufficient. The comment is evidence for this run only, not long-term lesson
@@ -71,7 +71,7 @@ content or a substitute recurrence record.
 
 Either exact result artifact is authoritative over a later unrelated workflow
 failure; retain `run.status` as evidence without discarding the pushed lesson
-or keyed comment. A run whose `run.status` is `failure` or `cancelled` and
+or keyed comment. A run whose `run.conclusion` is `failure` or `cancelled` and
 which has no valid artifact routes to `NEEDS_HUMAN(resume_stage=LEARN_PENDING)`,
 not indefinite pending. An adopted nonterminal run without a settled artifact
 records `next_check_at` and a bounded `execution_deadline`; expiry likewise
@@ -85,8 +85,8 @@ supersession path below. The master never cancels automatically.
 Only explicit human approval permits a same-key retry after that artifact
 check; the authorized retry writes a new `not_sent` action
 with `supersedes` identifying the earlier attempt. Record earlier runs with
-`run.status` of `failure` or `cancelled` as superseded and adopt only the
-latest human-authorized attempt. Multiple exact-input runs are otherwise
+`run.conclusion` of `failure` or `cancelled` as superseded and adopt only the
+latest human-authorized attempt. Multiple keyed runs are otherwise
 ambiguous and stop recovery; never blindly retry.
 
 Deterministic recovery applies only to keyed supervised dispatches. The
@@ -109,7 +109,7 @@ non-creation evidence follows the `rejected` path above. No zero-match result
 authorizes redispatch. Only
 independent human-verified non-creation evidence may later record `rejected`
 plus `rejection_evidence` and resume `LEARN_PENDING`; zero matches alone never
-proves non-creation. The human-approved retry after `run.status` is `failure`
+proves non-creation. The human-approved retry after `run.conclusion` is `failure`
 or `cancelled` above is a separate allowed path through a new `not_sent` record
 with `supersedes`.
 
@@ -131,7 +131,7 @@ the `homelab-tickets` repo's `learnings/YYYY-MM-DD-ticket<N>-<slug>.md` as appli
   it gets `401`). If recall and the lesson file disagree, the lesson file wins.
 - The bank was rebuilt empty when the service moved (it held test data only) and
   nothing indexes into it automatically: the workflow commits `learnings/` to
-  Forgejo, it does not retain into Hindsight. Treat the bank as a manual index
+  Gitea, it does not retain into Hindsight. Treat the bank as a manual index
   the operator backfills, so an empty recall means no memory yet, not no history
   — read `learnings/` before concluding anything.
 - That endpoint is LAN-only, plain HTTP, and holds one shared key — treat write

@@ -6,7 +6,7 @@ resources:
   - ./context/ks.yaml
   - ./firecrawl/ks.yaml
   - ./fluxcd/ks.yaml
-  - ./forgejo/ks.yaml
+  - ./gitea/ks.yaml
   - ./github/ks.yaml
   - ./kubernetes/ks.yaml
   - ./playwright/ks.yaml

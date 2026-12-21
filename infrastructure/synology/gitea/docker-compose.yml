@@ -1,0 +1,37 @@
+---
+name: gitea
+services:
+  gitea:
+    image: "docker.io/gitea/gitea:28.5.0-rootless"
+    container_name: "gitea"
+    restart: "unless-stopped"
+    env_file:
+      - gitea.sops.env
+    environment:
+      - "TZ=Asia/Shanghai"
+      - "GITEA__database__DB_TYPE=sqlite3"
+      - "GITEA__security__INSTALL_LOCK=true"
+      - "GITEA__service__DISABLE_REGISTRATION=true"
+      - "GITEA__server__ROOT_URL=http://nas.homelab.internal:9003/"
+      - "GITEA__server__DOMAIN=nas.homelab.internal"
+      - "GITEA__server__SSH_DOMAIN=nas.homelab.internal"
+      - "GITEA__server__SSH_PORT=9004"
+      - "GITEA__server__SSH_LISTEN_PORT=2222"
+      # Private webhook targets require the resolved Docker host IP and port.
+      - "GITEA__security__EGRESS_MODE=strict"
+      - "GITEA__security__ALLOWED_HOST_LIST=192.168.10.1:9400"
+    extra_hosts:
+      - "nas.homelab.internal:host-gateway"
+    ports:
+      - "9003:3000"
+      - "9004:2222"
+    volumes:
+      - "/volume3/docker/gitea/data:/var/lib/gitea"
+      - "/volume3/docker/gitea/config:/etc/gitea"
+      - "/etc/localtime:/etc/localtime:ro"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 1m

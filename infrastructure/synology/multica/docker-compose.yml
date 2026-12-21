@@ -88,7 +88,7 @@ services:
     env_file:
       - postgres.sops.env
       - multica.sops.env
-    # Reach Forgejo through its NAS-published port without LAN hairpinning.
+    # Reach Gitea through its NAS-published port without LAN hairpinning.
     extra_hosts:
       - "nas.homelab.internal:host-gateway"
     environment:

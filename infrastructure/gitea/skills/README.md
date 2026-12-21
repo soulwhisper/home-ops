@@ -2,7 +2,7 @@
 
 The ai-ops work queue. Detectors file tickets here; the operator (with the
 fixer agent) works them. This file is the law — synced from
-`home-ops/infrastructure/forgejo/skills/`, edit there.
+`home-ops/infrastructure/gitea/skills/`, edit there.
 
 ## Ticket anatomy
 

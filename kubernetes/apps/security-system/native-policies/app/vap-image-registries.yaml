@@ -25,7 +25,7 @@ spec:
         ['ghcr.io', 'quay.io', 'registry.k8s.io', 'docker.io', 'index.docker.io',
          'registry.gitlab.com', 'gsoci.azurecr.io', 'cr.kgateway.dev',
          'cr.agentgateway.dev', 'docker.stirlingpdf.com', 'docker.dragonflydb.io',
-         'git.b4mad.industries']
+         'docker.gitea.com']
     - name: nonAllowlisted
       expression: >-
         variables.containers

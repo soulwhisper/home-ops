@@ -26,6 +26,11 @@
           url: https://10.10.0.200:9801
           username: '{{HOMEPAGE_VAR_UNIFI_USERNAME}}'
           password: '{{HOMEPAGE_VAR_UNIFI_PASSWORD}}'
+    - Gitea:
+        href: http://10.10.0.100:9003
+        icon: /icons/gitea.svg
+        description: Git hosting and incident tickets
+        siteMonitor: http://10.10.0.100:9003/api/healthz
     - ESXi:
         href: https://10.0.0.10/
         icon: /icons/vmware-esxi.svg

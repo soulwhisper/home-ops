@@ -88,7 +88,7 @@ spec:
           timeout: 30s
 ---
 # yaml-language-server: $schema=https://soulwhisper.github.io/k8s-schemas/toolhive.stacklok.dev/virtualmcpserver_v1beta1.json
-# operator-agent tier: forgejo ticket RW. Separate group + credential so
+# operator-agent tier: gitea ticket RW. Separate group + credential so
 # chat-tier consumers can never reach the tickets repo; reached via
 # agentgateway /mcp/agent only.
 apiVersion: toolhive.stacklok.dev/v1beta1
@@ -101,11 +101,11 @@ spec:
   outgoingAuth:
     source: inline
     backends:
-      # forgejo-mcp enforces a per-request bearer token (--token)
-      mcp-forgejo:
+      # Authenticate upstream ticket calls without a global MCP server token.
+      mcp-gitea:
         type: externalAuthConfigRef
         externalAuthConfigRef:
-          name: mcp-forgejo
+          name: mcp-gitea
   groupRef:
     name: *name
   telemetryConfigRef:
