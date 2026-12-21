@@ -10,7 +10,7 @@ GITEA_DIR := justfile_directory() / "infrastructure/gitea"
 
 [private]
 default:
-  @just --list gitea
+  @just --list {{module_path()}}
 
 # Token: $GITEA_TOKEN_FILE (default ~/gitea_tickets.key), else 1Password
 # gitea.pat_tickets. Printed only to the caller's pipe, never logged.

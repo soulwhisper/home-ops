@@ -8,7 +8,7 @@ TALOS_ENDPOINT := `talosctl config info --output json | jq --raw-output '.endpoi
 
 [private]
 default:
-  @just --list
+  @just --list {{module_path()}}
 
 [doc('Download the pinned Talos maintenance ISO for prod or test')]
 [script]

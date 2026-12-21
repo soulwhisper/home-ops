@@ -6,7 +6,7 @@ set shell := ['bash', '-euo', 'pipefail', '-c']
 
 [private]
 default:
-  @just --list
+  @just --list {{module_path()}}
 
 [doc('Browse a PVC')]
 [script]
