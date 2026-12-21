@@ -1,15 +1,17 @@
-# Forgejo ai-ops ticket layer (GitOps-tracked)
+# AI-ops ticket sources
 
 This directory owns only the **static content** of `homelab-tickets`.
-The Forgejo server and Actions runner must be provisioned separately.
+The only ticket backend is the NAS Gitea service at
+`http://nas.homelab.internal:9003` (`10.10.0.100`). During the cutover,
+keep sync and dispatch paused. Do not provision a separate server or runner.
 
 | Dir | Syncs to | Content |
 |---|---|---|
-| `skills/` | `homelab-tickets/skills/` | Instructions for the lesson-writing agent invoked by Forgejo Actions on the runner, including shared ticket conventions and acceptance criteria |
+| `skills/` | `homelab-tickets/skills/` | Instructions for the lesson-writing agent, including shared ticket conventions and acceptance criteria |
 | `workflows/` | `homelab-tickets/.forgejo/workflows/` | Repo workflows (manual dispatch only — no cron, no auto-fixers) |
 
-**Not tracked here** (by design): the tickets themselves (Forgejo issues) and
-`learnings/` (agent-written memories). Back up the Forgejo database and
+**Not tracked here** (by design): the issues themselves and
+`learnings/` (agent-written memories). Back up the database and
 repository data together. Syncing these files cannot recover either.
 
 Ticket intake is implemented by the webhook-relay's single, serialized consumer
@@ -19,19 +21,15 @@ CI tests here; the tickets repo only holds static docs and workflows. Durable
 incident/event markers provide indexed (search-hint, full-scan fallback)
 lookup and replay suppression. Human merge and failure intervention remain required. Closure and lessons dispatch may be manual or evidence-gated through an explicitly merged post-merge plan; no autonomous fixer or complete API audit history is implied.
 
-## Sync
+## Sync and lesson recovery
 
-This repo is the source of truth; after editing `skills/` or `workflows/`, run
-`just forgejo sync`. It mirrors both dirs into the tickets repo (`skills/`,
-`.forgejo/workflows/`) and pushes one commit, authenticating with
-`$FORGEJO_TOKEN_FILE` (default `~/forgejo_tickets.key`) or 1Password
-`forgejo.pat_tickets`. GitHub CI cannot reach the intranet NAS, so sync is an
-operator step. The tickets repo also tracks `learnings/` — written by the
-lessons workflow, never by sync; the recipe does not touch it.
+Keep existing issue and repository data for recovery. The legacy sync
+recipe and workflow path are not migration tools. When the Gitea clients
+and repository are ready, use the matching sync recipe for `skills/` and
+`workflows/` only. Never overwrite `learnings/`.
 
 The lessons workflow needs two repository Actions secrets in the tickets repo:
-`TICKETS_TOKEN` (`pat_tickets`; Forgejo reserves the `FORGEJO_`/`GITEA_`
-prefixes) and `LLM_API_KEY` (`agentgateway.llm_agent`). `TICKETS_TOKEN` must
+`TICKETS_TOKEN` and `LLM_API_KEY` (`agentgateway.llm_agent`). `TICKETS_TOKEN` must
 permit issue reads, Actions run/job reads, source-ticket comment writes, and Git pushes. For a keyed
 supervised dispatch, ordinary lesson success requires the pushed Git file's
 exact `aiops_action` **and** `aiops_run` frontmatter. `NO_LESSON` success
@@ -79,15 +77,3 @@ applicable. Manual `NO_LESSON` is logs-only, has no keyed `DONE` guarantee, and
 must not be automatically redispatched. See `skills/lessons.md` for the
 artifact contract and the `homelab-tickets` operator skill for dispatch
 recovery and recall.
-
-## Service requirements
-
-The webhook relay, KRR, Forgejo MCP and cluster Homepage target
-`http://10.10.0.100:9003`. Sync, the lessons workflow and Multica use
-`http://nas.homelab.internal:9003`. Both addresses must reach the same
-Forgejo instance. Without it, issue delivery, ticket access and lessons
-are unavailable even if the Kubernetes workloads are healthy.
-
-The lessons workflow needs a trusted runner with access to the Forgejo API,
-the repository and the configured LLM endpoint. Restrict it to
-operator-authored workflows.
