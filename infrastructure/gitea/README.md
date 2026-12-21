@@ -21,18 +21,18 @@ lookup and replay suppression. Human merge and failure intervention remain requi
 
 ## Sync
 
-This repo is the source of truth; after editing `skills/` or `workflows/`, run
-`just gitea sync`. It mirrors both dirs into the tickets repo (`skills/`,
-`.gitea/workflows/`) and pushes one commit over SSH to
-`ssh://git@nas.homelab.internal:9004`. Verify the host key and register a
-write-capable SSH key for the tickets repository first. GitHub CI cannot
-reach the intranet NAS, so sync is an operator step. The recipe leaves
-`learnings/` untouched.
+Commit changes to `skills/` and `workflows/` in this repo, then run
+`just gitea sync` from the trusted LAN. GitHub CI cannot reach the NAS.
+The recipe mirrors both directories from `HEAD` into `skills/` and
+`.gitea/workflows/` in the tickets repo, leaving `learnings/` untouched.
+It refuses to sync uncommitted changes in either source directory and
+creates `main` only if the remote has no refs.
 
-For a TLS-enabled instance, set `GITEA_URL` to its HTTPS base URL. Only
-HTTPS uses `$GITEA_TOKEN_FILE` (default `~/gitea_tickets.key`) or 1Password
-`gitea.pat_tickets` for Git. Sync refuses plaintext HTTP; unset `GITEA_URL`
-to use NAS SSH if your shell sets an HTTP URL for the REST API.
+Sync defaults to `http://nas.homelab.internal:9003`. HTTP sends the token
+in cleartext. For TLS, set `GITEA_URL` to the server's HTTPS base URL.
+Both protocols use a PAT with repository write access from
+`$GITEA_TOKEN_FILE` (default `~/gitea_tickets.key`). If the file is
+unreadable or missing, the recipe uses `gitea.pat_tickets` from 1Password.
 
 The lessons workflow needs two repository Actions secrets in the tickets repo:
 `TICKETS_TOKEN` and `LLM_API_KEY` (`agentgateway.llm_agent`). The ticket token
