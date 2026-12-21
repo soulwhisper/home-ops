@@ -27,54 +27,56 @@ _token:
 [doc('Sync skills/ and workflows/ into the homelab-tickets repo (learnings/ untouched)')]
 [script]
 sync:
-  base="${GITEA_URL:-ssh://git@nas.homelab.internal:9004}"
-  remote="${base%/}/{{TICKETS_REPO}}.git"
-  export GIT_TERMINAL_PROMPT=0
+  base="${GITEA_URL:-http://nas.homelab.internal:9003}"
   case "$base" in
-    ssh://*) ;;
-    https://*)
-      token="$(just gitea _token)"
-      : "${token:?empty Gitea token}"
-      basic="$(printf 'oauth2:%s' "$token" | base64 | tr -d '\n')"
-      # Limit the ephemeral header to this repository, without following redirects.
-      export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="http.$remote.extraHeader" \
-        GIT_CONFIG_VALUE_0="Authorization: Basic $basic" \
-        GIT_CONFIG_KEY_1=http.followRedirects GIT_CONFIG_VALUE_1=false
-      ;;
-    *)
-      echo 'Gitea sync requires SSH or HTTPS. Unset GITEA_URL to use NAS SSH.' >&2
-      exit 1
-      ;;
+    http://*|https://*) ;;
+    *) echo 'Gitea sync requires an HTTP or HTTPS URL.' >&2; exit 1 ;;
   esac
+  remote="${base%/}/{{TICKETS_REPO}}.git"
+  src="{{GITEA_DIR}}"
+  changes=$(git -C "$src" status --porcelain --untracked-files=all -- skills workflows)
+  if [[ -n "$changes" ]]; then
+    echo 'Commit changes in infrastructure/gitea/skills and workflows before syncing.' >&2
+    exit 1
+  fi
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
-  if diagnostic=$(git ls-remote --exit-code --heads "$remote" main 2>&1 >/dev/null); then
-    git clone --quiet --depth 1 --branch main "$remote" "$work/repo"
-  else
+  # Sync the exact commit named below, never ignored files or concurrent edits.
+  revision=$(git -C "$src" rev-parse --short HEAD)
+  git -C "$src" archive "$revision" -- skills workflows | tar -x -C "$work"
+
+  token="$(just gitea _token)"
+  : "${token:?empty Gitea token}"
+  # Scope the transient PAT to this repository and never forward it on redirects.
+  export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=2 \
+    GIT_CONFIG_KEY_0="http.$remote.extraHeader" GIT_CONFIG_VALUE_0="Authorization: token $token" \
+    GIT_CONFIG_KEY_1=http.followRedirects GIT_CONFIG_VALUE_1=false
+  diagnostic=$(git ls-remote "$remote" 2>&1 >"$work/refs") || {
     status=$?
-    if [[ "$status" != 2 ]]; then
-      if [[ "$base" == https://* ]]; then
-        diagnostic="${diagnostic//"$basic"/[redacted]}"
-        diagnostic="${diagnostic//"$token"/[redacted]}"
-      fi
-      printf 'Could not check the Gitea main branch (git ls-remote exit %s): %s\n' "$status" "$diagnostic" >&2
-      exit "$status"
-    fi
+    printf 'Could not list Gitea refs (git ls-remote exit %s): %s\n' "$status" "${diagnostic//"$token"/[redacted]}" >&2
+    exit "$status"
+  }
+  if grep -q $'\trefs/heads/main$' "$work/refs"; then
+    git clone --quiet --depth 1 --branch main "$remote" "$work/repo"
+  elif [[ -s "$work/refs" ]]; then
+    echo 'Gitea repository has refs but no main branch; refusing to create unrelated history.' >&2
+    exit 1
+  else
     git init --quiet --initial-branch main "$work/repo"
     git -C "$work/repo" remote add origin "$remote"
   fi
   cd "$work/repo"
-  # Mirror only the two tracked dirs. No --delete outside them: learnings/
-  # is written by the lessons workflow and must never be touched by sync.
-  mkdir -p skills .gitea/workflows
-  rsync -a --delete --exclude '__pycache__' "{{GITEA_DIR}}/skills/" skills/
-  rsync -a --delete --exclude '__pycache__' "{{GITEA_DIR}}/workflows/" .gitea/workflows/
+  # Replace only the managed trees in the temporary checkout, never learnings/.
+  git rm --quiet -r --ignore-unmatch -- skills .gitea/workflows
+  mkdir -p .gitea
+  mv "$work/skills" skills
+  mv "$work/workflows" .gitea/workflows
   git add skills .gitea/workflows
   if git diff --cached --quiet; then
     echo "✅ homelab-tickets already in sync"
     exit 0
   fi
   git -c user.name="home-ops sync" -c user.email="ai-ops@noirprime.com" \
-    commit --quiet -m "sync: skills + workflows from home-ops@$(git -C "{{GITEA_DIR}}" rev-parse --short HEAD)"
+    commit --quiet -m "sync: skills + workflows from home-ops@$revision"
   git push --quiet origin HEAD:main
   echo "✅ synced homelab-tickets: $(git log --oneline -1)"
