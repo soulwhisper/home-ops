@@ -11,6 +11,7 @@ These apps use their own authentication — no OIDC needed:
 | App                 | Auth Method                               |
 | ------------------- | ----------------------------------------- |
 | DiceFrame           | 1Password-backed access password         |
+| Gitea (NAS)         | Local accounts for the web UI, SSH keys for Git and a dedicated [ticket API token](monitoring.md#robusta) for automation |
 | Hindsight (NAS)     | Bearer API key — `Authorization: Bearer <key>` on REST and MCP |
 | Rook-Ceph Dashboard | Built-in auth (or SAML2 via manual setup) |
 

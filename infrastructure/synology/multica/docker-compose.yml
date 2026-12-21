@@ -88,9 +88,6 @@ services:
     env_file:
       - postgres.sops.env
       - multica.sops.env
-    # Reach Gitea through its NAS-published port without LAN hairpinning.
-    extra_hosts:
-      - "nas.homelab.internal:host-gateway"
     environment:
       - "PORT=8080"
       - "APP_ENV=production"

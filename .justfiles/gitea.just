@@ -4,7 +4,6 @@ set quiet
 set script-interpreter := ['bash', '-euo', 'pipefail']
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
-GITEA_URL := env_var_or_default('GITEA_URL', 'http://nas.homelab.internal:9003')
 TICKETS_REPO := 'soulwhisper/homelab-tickets'
 # justfile_directory() in a module is the root justfile's dir (repo root).
 GITEA_DIR := justfile_directory() / "infrastructure/gitea"
@@ -28,21 +27,37 @@ _token:
 [doc('Sync skills/ and workflows/ into the homelab-tickets repo (learnings/ untouched)')]
 [script]
 sync:
-  token="$(just gitea _token)"
-  : "${token:?empty Gitea token}"
+  base="${GITEA_URL:-ssh://git@nas.homelab.internal:9004}"
+  remote="${base%/}/{{TICKETS_REPO}}.git"
+  export GIT_TERMINAL_PROMPT=0
+  case "$base" in
+    ssh://*) ;;
+    https://*)
+      token="$(just gitea _token)"
+      : "${token:?empty Gitea token}"
+      basic="$(printf 'oauth2:%s' "$token" | base64 | tr -d '\n')"
+      # Limit the ephemeral header to this repository, without following redirects.
+      export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0="http.$remote.extraHeader" \
+        GIT_CONFIG_VALUE_0="Authorization: Basic $basic" \
+        GIT_CONFIG_KEY_1=http.followRedirects GIT_CONFIG_VALUE_1=false
+      ;;
+    *)
+      echo 'Gitea sync requires SSH or HTTPS. Unset GITEA_URL to use NAS SSH.' >&2
+      exit 1
+      ;;
+  esac
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
-  # Token via an ephemeral credential header, not the clone URL, so it never
-  # lands in .git/config, process args of git children, or error output.
-  export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader \
-    GIT_CONFIG_VALUE_0="Authorization: Basic $(printf 'oauth2:%s' "$token" | base64 | tr -d '\n')"
-  remote="{{GITEA_URL}}/{{TICKETS_REPO}}.git"
-  if git ls-remote --exit-code --heads "$remote" main >/dev/null 2>&1; then
+  if diagnostic=$(git ls-remote --exit-code --heads "$remote" main 2>&1 >/dev/null); then
     git clone --quiet --depth 1 --branch main "$remote" "$work/repo"
   else
     status=$?
     if [[ "$status" != 2 ]]; then
-      echo "Could not check the Gitea main branch (git ls-remote exit $status)." >&2
+      if [[ "$base" == https://* ]]; then
+        diagnostic="${diagnostic//"$basic"/[redacted]}"
+        diagnostic="${diagnostic//"$token"/[redacted]}"
+      fi
+      printf 'Could not check the Gitea main branch (git ls-remote exit %s): %s\n' "$status" "$diagnostic" >&2
       exit "$status"
     fi
     git init --quiet --initial-branch main "$work/repo"

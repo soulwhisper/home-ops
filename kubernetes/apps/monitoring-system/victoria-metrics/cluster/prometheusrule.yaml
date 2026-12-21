@@ -150,7 +150,7 @@ spec:
               The ticket consumer (webhook-relay `tickets` container) rejected
               or could not reach Gitea; incidents in this window may have no
               ticket. Check `kubectl -n monitoring-system logs deploy/webhook-relay -c tickets`
-              and Gitea on nas:9003.
+              and Gitea on nas.homelab.internal:9003.
           expr: |
             sum by (outcome) (increase(chaski_target_sends_total{target="gitea-tickets", outcome=~"permanent|retryable"}[15m])) > 3
           labels:

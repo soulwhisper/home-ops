@@ -17,11 +17,9 @@ services:
       - "GITEA__server__SSH_DOMAIN=nas.homelab.internal"
       - "GITEA__server__SSH_PORT=9004"
       - "GITEA__server__SSH_LISTEN_PORT=2222"
-      # Private webhook targets require the resolved Docker host IP and port.
+      # Gitea checks the resolved IP and port for private Multica webhooks.
       - "GITEA__security__EGRESS_MODE=strict"
-      - "GITEA__security__ALLOWED_HOST_LIST=192.168.10.1:9400"
-    extra_hosts:
-      - "nas.homelab.internal:host-gateway"
+      - "GITEA__security__ALLOWED_HOST_LIST=10.10.0.100:9400"
     ports:
       - "9003:3000"
       - "9004:2222"

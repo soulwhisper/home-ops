@@ -27,10 +27,15 @@
           username: '{{HOMEPAGE_VAR_UNIFI_USERNAME}}'
           password: '{{HOMEPAGE_VAR_UNIFI_PASSWORD}}'
     - Gitea:
-        href: http://10.10.0.100:9003
+        href: http://nas.homelab.internal:9003
         icon: /icons/gitea.svg
-        description: Git hosting and incident tickets
-        siteMonitor: http://10.10.0.100:9003/api/healthz
+        siteMonitor: http://nas.homelab.internal:9003/api/healthz
+        widget:
+          type: customapi
+          url: http://nas.homelab.internal:9003/api/v1/version
+          refreshInterval: 60000
+          mappings:
+            - {field: version, label: Version}
     - ESXi:
         href: https://10.0.0.10/
         icon: /icons/vmware-esxi.svg

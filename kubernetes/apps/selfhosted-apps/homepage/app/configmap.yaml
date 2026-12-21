@@ -112,13 +112,12 @@ data:
               username: {{HOMEPAGE_VAR_UNIFI_USERNAME}}
               password: {{HOMEPAGE_VAR_UNIFI_PASSWORD}}
         - Gitea:
-            href: http://10.10.0.100:9003
+            href: http://nas.homelab.internal:9003
             icon: /icons/gitea.svg
             weight: 75
             widget:
               type: customapi
-              # Direct NAS HTTP endpoint; PAT from 1Password
-              url: http://10.10.0.100:9003/api/v1/repos/soulwhisper/homelab-tickets
+              url: http://nas.homelab.internal:9003/api/v1/repos/soulwhisper/homelab-tickets
               headers:
                 Authorization: "token {{HOMEPAGE_VAR_GITEA_PAT}}"
               refreshInterval: 60000

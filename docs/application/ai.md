@@ -27,7 +27,7 @@ flowchart TB
         VMCP-SEARCH["search<br/>(3 servers: web/news/docs)"]
         VMCP-CLUSTER["cluster<br/>(6 servers: monitoring/k8s)"]
         VMCP-GITHUBRO["github-ro<br/>(1 server: read-only code)"]
-        VMCP-AGENT["agent<br/>(1 server: gitea)"]
+        VMCP-AGENT["agent<br/>(1 server: Gitea)"]
         VMCP-BROWSER["browser<br/>(1 server: Playwright)"]
         VMCP-GITHUBPR["github-pr<br/>(1 server: branch/commit/PR)"]
     end
@@ -150,7 +150,7 @@ the canonical `/mcp` upstream):
 | `/mcp/search`  | `vmcp-search` | firecrawl, context7, trendradar                               | `mcp_search`                   | open-webui |
 | `/mcp/cluster` | `vmcp-cluster`| kubernetes, fluxcd, victoria-logs/-metrics/-traces   | `mcp_cluster`                  | none in-cluster (operator key) |
 | `/mcp/github-ro` | `vmcp-github-ro` | github-ro (read-only mode + lockdown; repos/issues/pull_requests) | `mcp_github_ro`            | none in-cluster (operator key) |
-| `/mcp/agent`   | `vmcp-agent`  | gitea (ticket RW)                                           | `mcp_agent`                    | external operator agents only |
+| `/mcp/agent`   | `vmcp-agent`  | Gitea (ticket RW)                                           | `mcp_agent`                    | external operator agents only |
 | `/mcp/browser` | `vmcp-browser`| playwright (Chromium via pod-local CDP proxy)                 | `mcp_browser`                  | none (reserved)                    |
 | `/mcp/github-pr` | `vmcp-github-pr` | github-pr (branch/commit/create PR, no merge)              | `mcp_github_pr`                | none (reserved)                    |
 
@@ -346,7 +346,12 @@ The smart-home control server is archived with the smart-home stack under the
 
 | Server       | Transport             | Notes                                       |
 | ------------ | --------------------- | ------------------------------------------- |
-| Gitea        | Streamable HTTP :8080 | `mcp-gitea` connects to the [NAS server](catalog.md) at `10.10.0.100:9003`. vMCP sends `gitea.pat_tickets` as a per-request bearer. |
+| Gitea        | Streamable HTTP :8080 | `mcp-gitea` connects to the [NAS server](catalog.md#nas-compose-services) at `http://nas.homelab.internal:9003`. |
+
+vMCP injects `gitea.pat_tickets` as a bearer only on requests to `mcp-gitea`.
+The server uses that credential to access the private tickets repository.
+HTTP exposes the token in transit; this is an accepted risk on the trusted
+LAN only. A successful tool listing does not verify access to private issues.
 
 The official Gitea MCP server exposes `list_issues`, `issue_read`, `issue_write`,
 `label_read` and `search_issues`. The `/mcp/agent` gateway accepts only these
@@ -404,10 +409,10 @@ Frigate is the 24/7 trigger layer AND the event describer: 0.18 native GenAI (`o
 ### Multica
 
 - **Runs on the NAS** through doco-cd: backend/API and daemon connections use `http://nas.homelab.internal:9400`; the Web UI uses `http://nas.homelab.internal:9401`. Both ports are intentionally published on all NAS interfaces for the trusted homelab VLAN, with no public ingress; internet exposure requires an HTTPS reverse proxy or tunnel. The nix-ops runtime connects outbound to the backend and exposes no listener.
-- Backend, frontend, and CLI release `v0.15.0` are aligned. PostgreSQL uses pgvector's PG17 image, pinned by digest. Redis, collab, and server-side LLM helpers remain disabled.
+- Keep the CLI aligned with the [backend and web release](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/multica/docker-compose.yml). PostgreSQL uses pgvector's PG17 image, pinned by digest. Redis, collab, and server-side LLM helpers remain disabled.
 - Database credentials live in `postgres.sops.env`; backend authentication, VCS token encryption, SMTP, and Feishu credential encryption secrets live separately in `multica.sops.env`. SMTP senders must permit account/password authentication inside TLS and allow the account to send as `SMTP_FROM_EMAIL`; OAuth2-only senders such as Outlook.com are unsuitable. Without SMTP, sign-in verification codes are read from backend logs. `/readyz` verifies both database connectivity and completed migrations.
 - GitHub agent operations use repository-scoped fine-grained tokens on the runtime. GitHub App integration is disabled because its OAuth callback and public webhook requirements do not fit this LAN-only deployment; no `GITHUB_APP_*` variables are configured.
-- The self-hosted Git integration uses the NAS Gitea service at `http://nas.homelab.internal:9003` with webhooks targeting the Multica API. The backend maps `nas.homelab.internal` to the Docker host gateway. `MULTICA_VCS_SECRET_KEY` must be a single-line base64-encoded 32-byte key without a trailing newline.
+- Multica connects to Gitea at `http://nas.homelab.internal:9003`. For callbacks, Gitea allows only the Multica API at `nas.homelab.internal:9400` by its resolved LAN address (`10.10.0.100:9400`). `MULTICA_VCS_SECRET_KEY` must be a single-line base64-encoded 32-byte key without a trailing newline.
 - PostgreSQL, uploads, and backups live under `/volume3/docker/multica`. `backup-init` completes a fresh database dump before backend migrations can start, and the daily sidecar retains dumps for seven days. Uploads remain on the NAS backup destination under its existing snapshot/backup policy; the Multica sidecar does not duplicate them into another archive.
 
 ### Hindsight

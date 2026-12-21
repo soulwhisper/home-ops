@@ -15,8 +15,9 @@ spec:
   env:
     - name: MCP_MODE
       value: http
+    # The PAT crosses the trusted LAN in cleartext. Keep this API off public networks.
     - name: GITEA_HOST
-      value: http://10.10.0.100:9003
+      value: http://nas.homelab.internal:9003
     # The gateway also restricts the methods of these consolidated tools.
     - name: GITEA_TOOLS
       value: list_issues,issue_read,issue_write,label_read,search_issues

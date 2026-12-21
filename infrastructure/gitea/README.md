@@ -23,11 +23,16 @@ lookup and replay suppression. Human merge and failure intervention remain requi
 
 This repo is the source of truth; after editing `skills/` or `workflows/`, run
 `just gitea sync`. It mirrors both dirs into the tickets repo (`skills/`,
-`.gitea/workflows/`) and pushes one commit, authenticating with
-`$GITEA_TOKEN_FILE` (default `~/gitea_tickets.key`) or 1Password
-`gitea.pat_tickets`. GitHub CI cannot reach the intranet NAS, so sync is an
-operator step. The tickets repo also tracks `learnings/` — written by the
-lessons workflow, never by sync; the recipe does not touch it.
+`.gitea/workflows/`) and pushes one commit over SSH to
+`ssh://git@nas.homelab.internal:9004`. Verify the host key and register a
+write-capable SSH key for the tickets repository first. GitHub CI cannot
+reach the intranet NAS, so sync is an operator step. The recipe leaves
+`learnings/` untouched.
+
+For a TLS-enabled instance, set `GITEA_URL` to its HTTPS base URL. Only
+HTTPS uses `$GITEA_TOKEN_FILE` (default `~/gitea_tickets.key`) or 1Password
+`gitea.pat_tickets` for Git. Sync refuses plaintext HTTP; unset `GITEA_URL`
+to use NAS SSH if your shell sets an HTTP URL for the REST API.
 
 The lessons workflow needs two repository Actions secrets in the tickets repo:
 `TICKETS_TOKEN` and `LLM_API_KEY` (`agentgateway.llm_agent`). The ticket token
@@ -86,11 +91,11 @@ recovery and recall.
 
 ## Service requirements
 
-The webhook relay, KRR, Gitea MCP and cluster Homepage target
-`http://10.10.0.100:9003`. Sync, the lessons workflow and Multica use
-`http://nas.homelab.internal:9003`. Both addresses must reach the same
-Gitea instance. Without it, issue delivery, ticket access and lessons
-are unavailable even if the Kubernetes workloads are healthy.
+The NAS web UI and API use `http://nas.homelab.internal:9003`
+(`10.10.0.100`). The relay, KRR, Gitea MCP, Homepage, Multica and the
+lessons workflow use this LAN endpoint. HTTP does not protect API tokens
+in transit. Keep it on the trusted LAN. Without the API, ticket delivery
+and access fail even if the Kubernetes workloads are healthy.
 
 Before Doco-CD starts Gitea, create `data` and `config` under
 `/volume3/docker/gitea` writable by the rootless image user (`1000:1000`).
@@ -105,7 +110,7 @@ account access only to that repository. Populate `gitea.pat_tickets` in
 1Password with its new PAT (issue and repository write, user read), then
 check authenticated issue access and run the sync above. Reconnect Multica
 and configure its webhook for `nas.homelab.internal:9400`. The egress policy
-allows that endpoint by IP and port; update it if the Docker host gateway moves.
+allows only `10.10.0.100:9400`; keep it aligned with the NAS DNS record.
 
 There is no NAS Actions runner or Docker socket. Do not dispatch lessons
 until a trusted external runner can reach the repository, the Gitea API and
