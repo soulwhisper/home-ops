@@ -9,7 +9,7 @@ AWS_ENDPOINT_URL := env_var_or_default('AWS_ENDPOINT_URL', 'http://localhost:900
 
 [private]
 default:
-  @just --list
+  @just --list {{module_path()}}
 
 [doc('Get 1password secrets')]
 [script]
