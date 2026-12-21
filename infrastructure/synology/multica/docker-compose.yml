@@ -77,7 +77,7 @@ services:
       - "/volume3/docker/multica/backups:/backups"
 
   backend:
-    image: "ghcr.io/multica-ai/multica-backend:v0.17.0@sha256:a48bf09544fbe67a1fbd9e7a7e1b378c30e8b493dab3502a2ceef894343eecb0"
+    image: "ghcr.io/multica-ai/multica-backend:v0.17.1@sha256:7f24371bad1c2f761c293a8df0c8e61212e311583d5361a0bd1bae4a8ff96bff"
     container_name: "multica-backend"
     restart: "unless-stopped"
     depends_on:
@@ -103,7 +103,7 @@ services:
       - "/volume3/docker/multica/uploads:/app/data/uploads"
 
   frontend:
-    image: "ghcr.io/multica-ai/multica-web:v0.17.0@sha256:c98dc3d95ecceaf0fbbdc75686209ff781551c4e0a3081f944aba4d5d91e5da4"
+    image: "ghcr.io/multica-ai/multica-web:v0.17.1@sha256:ca6e9358bd3fe8224cb8ab5cfb7a12a4cc157f165d8709ebca0573f8025fb045"
     container_name: "multica-frontend"
     restart: "unless-stopped"
     depends_on:
