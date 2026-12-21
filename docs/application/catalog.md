@@ -151,9 +151,9 @@ mounted read-only. Generated config and file logs are written to the
 container's writable layer and are lost when the container is replaced.
 No separate NAS config directory is needed.
 
-Both dashboards list Gitea between Unifi and ESXi. The NAS dashboard shows
-health and version without credentials. The cluster dashboard shows open
-issues and pull requests for `soulwhisper/homelab-tickets`.
+Both dashboards list Gitea between Unifi and ESXi. The NAS dashboard checks
+service health without credentials. The cluster dashboard shows open issues
+and pull requests for `soulwhisper/homelab-tickets`.
 
 ## servitor-apps — AI Infrastructure (17)
 
