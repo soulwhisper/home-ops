@@ -12,7 +12,7 @@ spec:
       env:
         - name: TZ
           value: "UTC"
-  image: ghcr.io/stacklok/dockyard/npx/context7:4.9.13
+  image: ghcr.io/stacklok/dockyard/npx/context7:4.9.15
   env:
     - name: TZ
       value: "UTC"
