@@ -126,7 +126,7 @@ This catalog is documentation, not a deployment selector. Each namespace's linke
 
 ## NAS — Compose services
 
-Managed by [doco-cd](https://github.com/soulwhisper/home-ops/tree/main/infrastructure/synology) from git, not by Flux: these definitions live outside `kubernetes/` and are not part of the Flux definition units above. Only application-facing stacks are listed — the directory also holds infrastructure stacks (`versitygw`, `zotregistry`, `scrutiny`, `talos`).
+Managed by [doco-cd](https://github.com/soulwhisper/home-ops/tree/main/infrastructure/synology) from git, not by Flux: these definitions live outside `kubernetes/` and are not part of the Flux definition units above.
 
 | App | Purpose |
 | --- | --- |
