@@ -26,22 +26,22 @@ enter the queue; warning alerts arrive as HIGH through `custom_severity_map`.
 
 ## Source of truth and memory
 
-`infrastructure/forgejo/skills/README.md` and `acceptance.md` are the local law.
-`just forgejo sync` copies that tree to the tickets repository after an
+`infrastructure/gitea/skills/README.md` and `acceptance.md` are the local law.
+`just gitea sync` copies that tree to the tickets repository after an
 authorized change; tickets and `learnings/` themselves remain external data.
 
-Use Forgejo issues, comments, and `learnings/` as required incident memory. The
+Use Gitea issues, comments, and `learnings/` as required incident memory. The
 operator contract prohibits substituting Hindsight/ops-bank. The synced
 `lessons.md` currently describes an optional Hindsight recall index, which
 conflicts with that contract; surface the discrepancy and never treat an index
-as the source of truth or a replacement for reading Forgejo.
+as the source of truth or a replacement for reading Gitea.
 
 ## Check the queue
 
 Public reads need no token:
 
 ```bash
-F="${FORGEJO_URL:-http://nas.homelab.internal:9003}/api/v1/repos/${TICKETS_REPO:-soulwhisper/homelab-tickets}"
+F="${GITEA_URL:-http://nas.homelab.internal:9003}/api/v1/repos/${TICKETS_REPO:-soulwhisper/homelab-tickets}"
 for p in $(seq 1 100); do
   page=$(curl -fsS "$F/issues?state=open&type=issues&limit=50&page=$p")
   echo "$page" | jq -r '.[] | [.number, .updated_at[:16], .comments, .title] | @tsv'
@@ -62,30 +62,33 @@ surviving ticket; work the earliest and link the others.
 
 ## Claim and authenticate
 
-Writes require `pat_tickets`; never print it. Use `FORGEJO_TOKEN_FILE` when set;
-otherwise the default key file is `~/forgejo_tickets.key`. If the selected file
+Writes require `pat_tickets`; never print it. Use `GITEA_TOKEN_FILE` when set;
+otherwise the default key file is `~/gitea_tickets.key`. If the selected file
 is unreadable, use the 1Password fallback:
 
 ```bash
-API="${FORGEJO_URL:-http://nas.homelab.internal:9003}/api/v1"
+API="${GITEA_URL:-http://nas.homelab.internal:9003}/api/v1"
 F="$API/repos/${TICKETS_REPO:-soulwhisper/homelab-tickets}"
-TOKEN_FILE="${FORGEJO_TOKEN_FILE:-$HOME/forgejo_tickets.key}"
+TOKEN_FILE="${GITEA_TOKEN_FILE:-$HOME/gitea_tickets.key}"
 if [[ -r "$TOKEN_FILE" ]]; then
-  export FORGEJO_TOKEN="$(tr -d '[:space:]' < "$TOKEN_FILE")"
+  export GITEA_TOKEN="$(tr -d '[:space:]' < "$TOKEN_FILE")"
 else
-  export FORGEJO_TOKEN="$(op item get forgejo --fields pat_tickets --reveal)"
+  export GITEA_TOKEN="$(op item get gitea --fields pat_tickets --reveal)"
 fi
-fj() { curl -fsS -H "Authorization: token $FORGEJO_TOKEN" -H 'Content-Type: application/json' "$@"; }
-fj -X POST "$F/issues/<N>/comments" -d '{"body":"taking"}'
-assignee=$(fj "$API/user" | jq -er .login)
-assignees=$(fj "$F/issues/<N>" |
+gt_api() {
+  printf 'Authorization: token %s\n' "$GITEA_TOKEN" |
+    curl -fsS -H @- -H 'Content-Type: application/json' "$@"
+}
+gt_api -X POST "$F/issues/<N>/comments" -d '{"body":"taking"}'
+assignee=$(gt_api "$API/user" | jq -er .login)
+assignees=$(gt_api "$F/issues/<N>" |
   jq -c --arg me "$assignee" '[.assignees[]?.login] + [$me] | unique')
-fj -X PATCH "$F/issues/<N>" --data \
+gt_api -X PATCH "$F/issues/<N>" --data \
   "$(jq -nc --argjson assignees "$assignees" '{assignees:$assignees}')"
 ```
 
 For a duplicate, comment `duplicate of #<survivor>` and close the loser with
-`fj -X PATCH "$F/issues/<N>" -d '{"state":"closed"}'`. Do not touch markers.
+`gt_api -X PATCH "$F/issues/<N>" -d '{"state":"closed"}'`. Do not touch markers.
 
 ## Recall before diagnosis
 
@@ -95,7 +98,7 @@ status="${response##*$'\n'}"
 case "$status" in
   200) printf '%s\n' "${response%$'\n'*}" | jq -r '.[].name' ;;
   404) ;;  # No retained lessons yet.
-  *) printf 'Forgejo returned HTTP %s\n' "$status" >&2; exit 1 ;;
+  *) printf 'Gitea returned HTTP %s\n' "$status" >&2; exit 1 ;;
 esac
 ```
 
@@ -110,7 +113,7 @@ decides whether to add a keyed recurrence comment.
   query and scope for verification.
 - Put the fix on a `home-ops` branch and open a GitHub PR. Public PR text is
   what changed, one line why, and `homelab-tickets#<N>`; internal incident
-  detail stays in Forgejo.
+  detail stays in Gitea.
 - Comment the PR link as soon as it exists. The human merges.
 - Do not directly edit Flux-managed objects. A live one-off action requires
   explicit approval and a ticket record; an approved merged plan may authorize
@@ -118,7 +121,7 @@ decides whether to add a keyed recurrence comment.
 
 ## Verify and close
 
-Apply `infrastructure/forgejo/skills/acceptance.md` for the finding class. For
+Apply `infrastructure/gitea/skills/acceptance.md` for the finding class. For
 an alert ticket, the minimum is:
 
 1. The raw rule expression is normal for the same alert, namespace, workload,

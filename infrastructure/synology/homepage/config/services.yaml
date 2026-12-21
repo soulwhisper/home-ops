@@ -1,14 +1,5 @@
 ---
 - Status:
-    - NAS:
-        href: https://10.10.0.100:5001
-        icon: /icons/synology.svg
-        widget:
-          type: diskstation
-          url: https://10.10.0.100:5001
-          username: '{{HOMEPAGE_VAR_SYNOLOGY_USERNAME}}'
-          password: '{{HOMEPAGE_VAR_SYNOLOGY_PASSWORD}}'
-          volume: volume_2
     - OpenWRT:
         href: http://10.10.0.254
         icon: /icons/openwrt.svg
@@ -26,6 +17,15 @@
           url: https://10.10.0.200:9801
           username: '{{HOMEPAGE_VAR_UNIFI_USERNAME}}'
           password: '{{HOMEPAGE_VAR_UNIFI_PASSWORD}}'
+    - NAS:
+        href: https://10.10.0.100:5001
+        icon: /icons/synology.svg
+        widget:
+          type: diskstation
+          url: https://10.10.0.100:5001
+          username: '{{HOMEPAGE_VAR_SYNOLOGY_USERNAME}}'
+          password: '{{HOMEPAGE_VAR_SYNOLOGY_PASSWORD}}'
+          volume: volume_2
     - ESXi:
         href: https://10.0.0.10/
         icon: /icons/vmware-esxi.svg
@@ -36,16 +36,21 @@
         icon: /icons/tp-link.svg
         description: 10 GbE PoE switch
         siteMonitor: http://10.0.0.2
-    - AdGuard:
-        href: http://10.10.0.254:9200
-        icon: /icons/adguard-home.svg
-        description: DNS filtering
-        siteMonitor: http://10.10.0.254:9200
     - JetKVM:
         href: http://10.0.0.210/
         icon: /icons/jetkvm.svg
         description: Remote KVM
         siteMonitor: http://10.0.0.210/
+    - AdGuard:
+        href: http://10.10.0.254:9200
+        icon: /icons/adguard-home.svg
+        description: DNS filtering
+        siteMonitor: http://10.10.0.254:9200
+    - Gitea:
+        href: http://nas.homelab.internal:9003
+        icon: /icons/gitea.svg
+        description: Selfhosted Codebase
+        siteMonitor: http://nas.homelab.internal:9003/api/healthz
     - TProxy:
         href: http://10.10.0.254:9090/ui/zashboard
         icon: /icons/openwrt.svg

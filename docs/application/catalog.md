@@ -126,11 +126,12 @@ This catalog is documentation, not a deployment selector. Each namespace's linke
 
 ## NAS — Compose services
 
-Managed by [doco-cd](https://github.com/soulwhisper/home-ops/tree/main/infrastructure/synology) from git, not by Flux: these definitions live outside `kubernetes/` and are not part of the Flux definition units above. Only application-facing stacks are listed — the directory also holds infrastructure stacks (`versitygw`, `zotregistry`, `scrutiny`, `talos`).
+Managed by [doco-cd](https://github.com/soulwhisper/home-ops/tree/main/infrastructure/synology) from git, not by Flux: these definitions live outside `kubernetes/` and are not part of the Flux definition units above.
 
 | App | Purpose |
 | --- | --- |
 | [Bambuddy](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/bambuddy/docker-compose.yml) | Bambu Lab 3D printer monitor |
+| [Gitea](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/gitea/docker-compose.yml) | Git hosting and `homelab-tickets` at <http://nas.homelab.internal:9003/>; SSH on `9004`, no Actions runner |
 | [Hindsight](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/hindsight/docker-compose.yml) | AI memory service (moved out of the cluster; data lives on the NAS) |
 | [Multica](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/multica/docker-compose.yml) | Agent task coordination, Web/API, PostgreSQL, and daily database dumps |
 | [Homepage](https://github.com/soulwhisper/home-ops/tree/main/infrastructure/synology/homepage) | Standalone replacement or fallback for the cluster dashboard: same status sidebar and layout, with NAS services |
@@ -149,6 +150,10 @@ forward the port to untrusted networks. Git-managed config and icons are
 mounted read-only. Generated config and file logs are written to the
 container's writable layer and are lost when the container is replaced.
 No separate NAS config directory is needed.
+
+Both dashboards list Gitea between Unifi and ESXi. The NAS dashboard checks
+service health without credentials. The cluster dashboard shows open issues
+and pull requests for `soulwhisper/homelab-tickets`.
 
 ## servitor-apps — AI Infrastructure (17)
 
@@ -174,7 +179,7 @@ The [MCP index](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/app
 | [Context](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/context/ks.yaml) | Context7 documentation retrieval |
 | [Firecrawl](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/firecrawl/ks.yaml) | Web scraping tools |
 | [FluxCD](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/fluxcd/ks.yaml) | Read-only Flux inspection |
-| [Ticket MCP](ai.md#agent-operator-agents-only) | Unavailable during the NAS cutover |
+| [Gitea](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/gitea/ks.yaml) | [Operator ticket tools](ai.md#agent-operator-agents-only) via `/mcp/agent` |
 | [GitHub](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/github/ks.yaml) | Read-only search and separate branch/commit/pull-request tools |
 | [Kubernetes](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/kubernetes/ks.yaml) | Kubernetes inspection tools |
 | [Playwright MCP](https://github.com/soulwhisper/home-ops/blob/main/kubernetes/apps/servitor-apps/mcp/playwright/ks.yaml) | Browser automation tools using the standalone browser runtime |

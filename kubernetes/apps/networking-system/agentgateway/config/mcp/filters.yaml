@@ -7,7 +7,7 @@
 #
 # CEL filters serve two purposes: security default-deny where the upstream has
 # no token/SA boundary (firecrawl, trendradar, victoria-logs/-metrics), and
-# schema size control on fat APIs (forgejo to the ticket workflow) so tool
+# schema size control on fat APIs (gitea to the ticket workflow) so tool
 # lists fit 64K-context consumers.
 # Token-bounded servers stay unfiltered: the k8s read-only SA, and the
 # github-ro tier (read-only server mode plus lockdown, with injection scans
@@ -78,14 +78,8 @@ spec:
               || mcp.tool.name.startsWith('mcp-victoria-traces_')
 ---
 # yaml-language-server: $schema=https://soulwhisper.github.io/k8s-schemas/agentgateway.dev/agentgatewaypolicy_v1alpha1.json
-# agent tier: forgejo narrowed to the ticket workflow (the only sanctioned use
-# of this tier; homelab-tickets skill). pat_tickets remains the permission
-# boundary; this is the second layer plus schema-size control (the full forgejo
-# surface alone would not fit a 64K-context consumer alongside the other tiers).
-# Explicitly out: delete_*, repo/hook/secret admin, dispatch_workflow
-# (operator-only by design), stopwatch/tracked-time.
-# Tracked against forgejo-mcp v3.3.0 (163 tools enumerated) — re-verify on
-# every version bump.
+# Gitea MCP consolidates operations under method arguments. The agent request
+# guardrail narrows those methods; an allowed tool name alone is insufficient.
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayPolicy
 metadata:
@@ -102,7 +96,7 @@ spec:
         policy:
           matchExpressions:
             - |
-              mcp.tool.name.matches('^mcp-forgejo_(list_repo_issues|get_issue_by_index|list_issue_comments|get_issue_comment|create_issue_comment|edit_issue_comment|issue_state_change|search_issues|list_repo_labels|add_issue_labels|remove_issue_labels|update_issue)$')
+              mcp.tool.name.matches('^mcp-gitea_(list_issues|issue_read|issue_write|label_read|search_issues)$')
 ---
 # yaml-language-server: $schema=https://soulwhisper.github.io/k8s-schemas/agentgateway.dev/agentgatewaypolicy_v1alpha1.json
 apiVersion: agentgateway.dev/v1alpha1

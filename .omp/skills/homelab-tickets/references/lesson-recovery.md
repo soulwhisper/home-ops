@@ -8,7 +8,7 @@ authoritative `skills/lessons.md`. A supervised run supplies all three inputs;
 `action_key` is the full occurrence key:
 
 ```bash
-fj -X POST "$F/actions/workflows/lessons.yml/dispatches" \
+gt_api -X POST "$F/actions/workflows/lessons.yml/dispatches?return_run_details=true" \
   -d '{"ref":"main","inputs":{"ticket":"<N>","run_id":"<RUN_ID>","action_key":"<RUN_ID>:lesson:<MERGE_SHA>"}}'
 ```
 
@@ -17,9 +17,12 @@ Supplying only one is invalid. A keyed run ID matches
 `[0-7][0-9A-HJKMNP-TV-Z]{25}`; the action key is
 `<RUN_ID>:lesson:<40 lowercase hex merge SHA>`.
 
-Dispatch is operator-only. The Forgejo MCP allowlist excludes it because the
-NAS runner is root-capable. A recurrence uses the existing lesson's source
-ticket instead of a new dispatch.
+Dispatch is operator-only and unavailable through Gitea MCP. The NAS has no
+runner. Do not dispatch without a trusted external runner online; record
+`NEEDS_HUMAN(resume_stage=LEARN_PENDING)` instead. Use the same user for
+keyed dispatches and the repository's `TICKETS_TOKEN`. Record the returned
+`workflow_run_id` with the accepted intent. For a recurrence use the original
+lesson's source ticket instead of a new dispatch.
 
 ## Dispatch state
 
@@ -51,15 +54,15 @@ After a timeout, restart, or unknown result, recover the original run before
 considering another dispatch:
 
 1. Paginate `GET $F/actions/runs?limit=50&page=<P>` until a short page. Read
-   `workflow_runs`, accepting a bare array from older Forgejo versions. For
-   runs whose `workflow_id` is exactly `lessons.yml`, decode `event_payload`
-   with `jq fromjson`.
-2. Exact-match `prettyref` to `main`, or decoded `ref` to `refs/heads/main`, and
-   decoded `inputs.ticket`, `inputs.run_id`, and `inputs.action_key` to the
-   original strings. Record each matching run's `id`, not its display number or
-   job ID, with `run.status`.
-3. Adopt a single match. Multiple exact-input runs are valid only when every
-   earlier run has terminal `failure` or `cancelled` status and is recorded as
+   `workflow_runs`. Require `event=workflow_dispatch`,
+   `path=lessons.yml@refs/heads/main`, and `head_branch=main`.
+2. Match `display_title` exactly to `lesson <N> <RUN_ID> <ACTION_KEY>` from
+   the workflow's `run-name`. Gitea does not return raw dispatch inputs. Match
+   the recorded `workflow_run_id` when known, not a job ID or `run_number`.
+   Record `id`, `status` and `conclusion`. Only `status=completed` is terminal;
+   use `conclusion` for the outcome. A conflicting ID or title stops recovery.
+3. Adopt a single match. Multiple keyed runs are valid only when every
+   earlier run has a `failure` or `cancelled` conclusion and is recorded as
    superseded; adopt the latest human-authorized attempt. Any other multiple
    match is ambiguous and stops recovery.
 4. Verify the result artifact. Ordinary success requires a Git lesson file
@@ -70,14 +73,14 @@ considering another dispatch:
    - `aiops_run: <RUN_ID>`;
    - `aiops_workflow_run: <WORKFLOW_RUN_ID>`.
 
-   The comment's `user.id` must equal the adopted run's `trigger_user.id`. Its
-   `created_at` must be at or after the run's `created` and, when `stopped` is
-   nonzero, at or before `stopped`. Marker text without this same-run
+   The comment's `user.id` must equal the adopted run's `trigger_actor.id`. Its
+   `created_at` must be at or after the run's `created_at` and, when `completed_at` is
+   nonzero, at or before `completed_at`. Marker text without this same-run
    author/time evidence is not proof. A valid artifact remains authoritative
    over a later unrelated workflow failure.
 5. Inspect `GET $F/actions/runs/<WORKFLOW_RUN_ID>/jobs`. Only when needed to
    explain an inconclusive run or missing artifact, inspect
-   `GET $F/actions/jobs/<JOB_ID>/logs`. A green job does not replace the Git or
+   `GET $F/actions/runs/<WORKFLOW_RUN_ID>/logs`. A green job does not replace the Git or
    keyed-comment artifact.
 6. A terminal `failure` or `cancelled` run without a valid artifact becomes
    `NEEDS_HUMAN(resume_stage=LEARN_PENDING)`. A nonterminal run without a
@@ -92,8 +95,8 @@ considering another dispatch:
    ticket/run_id/action_key and recover the new run ID. Never blindly retry.
 
 Zero matches after `dispatching` or `unknown` retains `dispatch_state=unknown`
-and routes to `NEEDS_HUMAN(resume_stage=LEARN_PENDING)`. Undecodable or
-mismatched payloads and ambiguous multiple matches also stop recovery. No
+and routes to `NEEDS_HUMAN(resume_stage=LEARN_PENDING)`. Missing or
+conflicting run identities and ambiguous multiple matches also stop recovery. No
 zero-match result authorizes another dispatch.
 
 ## Manual unkeyed unknown outcomes

@@ -11,7 +11,7 @@ spec:
   #   feeding an unguarded lane (uncensored or persona consumers);
   # - agent consumers include external operators and hermes; Hermes uses the
   #   guarded cluster `agent` LLM lane, while the ExtMCP sidecar additionally
-  #   scans MCP tool calls/results because Forgejo tickets can carry
+  #   scans MCP tool calls/results because Gitea tickets can carry
   #   alert/log-derived untrusted strings.
   targetRefs:
     - group: agentgateway.dev
@@ -56,6 +56,25 @@ spec:
     mcp:
       guardrails:
         processors:
+          # Search is owner-wide in Gitea MCP. The service account must have
+          # access only to the tickets repository. All other calls name it.
+          - expression:
+              condition: >-
+                !(has(mcp.params.arguments) &&
+                  has(mcp.params.arguments.owner) && mcp.params.arguments.owner == 'soulwhisper' &&
+                  (mcp.params.name == 'mcp-gitea_search_issues' ||
+                   (has(mcp.params.arguments.repo) && mcp.params.arguments.repo == 'homelab-tickets' &&
+                    (mcp.params.name == 'mcp-gitea_list_issues' ||
+                     (has(mcp.params.arguments.method) &&
+                      ((mcp.params.name == 'mcp-gitea_issue_read' &&
+                        mcp.params.arguments.method in ['get', 'get_comments', 'get_comment', 'get_labels']) ||
+                       (mcp.params.name == 'mcp-gitea_issue_write' &&
+                        mcp.params.arguments.method in ['update', 'add_comment', 'update_comment', 'add_labels', 'remove_label']) ||
+                       (mcp.params.name == 'mcp-gitea_label_read' &&
+                        mcp.params.arguments.method == 'list_repo_labels')))))))
+              reject: Only approved Gitea ticket operations are permitted
+            methods:
+              tools/call: Request
           - remote:
               backendRef:
                 name: mcp-guardrails

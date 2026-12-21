@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2025-2026 soulwhisper (https://github.com/soulwhisper)
 # SPDX-License-Identifier: Apache-2.0
-"""Serialize Robusta findings into one Forgejo issue per alert instance."""
+"""Serialize Robusta findings into one Gitea issue per alert instance."""
 import hashlib
 import json
 import logging
@@ -50,7 +50,7 @@ def incident_scope(finding):
     return scope
 
 
-class Forgejo:
+class Gitea:
     def __init__(self, repo_url, token):
         self.repo_url = repo_url.rstrip("/")
         self.token = token
@@ -74,12 +74,8 @@ class Forgejo:
     def pages(self, path):
         """Yield items page by page; stop on a short page or one with no new ids.
 
-        Forgejo's issue list paginates, but its comments endpoint (17.0.0+gitea
-        -1.22.0, both mirrors) ignores page/limit and returns the whole
-        collection every call. Without the seen guard, any ticket with >=50
-        comments loops forever here — the list() in deliver() grew ~150Mi in
-        ~60s and OOMKilled the container, holding delivery_lock while it spun
-        (homelab-tickets#54/#55).
+        A repeated full page must not hold the delivery lock indefinitely,
+        even if the upstream ignores pagination for long comment threads.
         """
         separator = "&" if "?" in path else "?"
         page = 1
@@ -185,9 +181,9 @@ class Investigator:
     investigations, never tickets.
     """
 
-    def __init__(self, holmes_url, forgejo, timeout=600):
+    def __init__(self, holmes_url, gitea, timeout=600):
         self.chat_url = holmes_url.rstrip("/") + "/api/chat"
-        self.forgejo = forgejo
+        self.gitea = gitea
         self.timeout = timeout
         self.queue = queue.Queue(maxsize=20)
 
@@ -205,7 +201,7 @@ class Investigator:
                 body = ("**Holmes investigation** (automated, unverified — "
                         "check the evidence before acting)\n\n"
                         + analysis[:MAX_BODY] + "\n\n" + HOLMES_MARKER)
-                self.forgejo.request("POST", f"/issues/{number}/comments", {"body": body})
+                self.gitea.request("POST", f"/issues/{number}/comments", {"body": body})
                 LOG.info("investigation posted issue=%s", number)
             except (HTTPError, URLError, TimeoutError, OSError, ValueError, KeyError, TypeError):
                 LOG.error("Holmes investigation failed issue=%s", number)
@@ -273,12 +269,12 @@ def format_finding(finding, resolved):
 
 
 class Handler(BaseHTTPRequestHandler):
-    forgejo = None
+    gitea = None
     investigator = None
     delivery_lock = threading.Lock()
     # ThreadingHTTPServer spawns a thread per connection, and each thread
     # immediately reads up to MAX_PAYLOAD plus the parsed finding + copies.
-    # An alert storm (or slow Forgejo/Holmes) piles threads until the container
+    # An alert storm (or slow Gitea/Holmes) piles threads until the container
     # OOMKills (steady state is ~16Mi; storms push it past the limit). Bound
     # the in-flight deliveries: admission is non-blocking, so excess requests
     # get an immediate 503 and the relay retries — even payload-less waiting
@@ -312,13 +308,13 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(finding, dict):
                 raise ValueError("finding must be an object")
             with self.delivery_lock:
-                result = self.forgejo.deliver(finding)
+                result = self.gitea.deliver(finding)
         except (ValueError, TypeError, KeyError):
             self.respond(400, {"error": "invalid finding"})
             return
         except (HTTPError, URLError, TimeoutError, OSError):
-            LOG.error("Forgejo delivery failed")
-            self.respond(503, {"error": "Forgejo delivery failed"})
+            LOG.error("Gitea delivery failed")
+            self.respond(503, {"error": "Gitea delivery failed"})
             return
         finally:
             Handler.delivery_slots.release()
@@ -341,13 +337,13 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     logging.basicConfig(level=logging.INFO)
     signal.signal(signal.SIGTERM, lambda _signum, _frame: sys.exit(0))
-    Handler.forgejo = Forgejo(os.environ["FORGEJO_REPO_URL"], os.environ["FORGEJO_TICKETS_TOKEN"])
+    Handler.gitea = Gitea(os.environ["GITEA_REPO_URL"], os.environ["GITEA_TICKETS_TOKEN"])
     holmes_url = os.environ.get("HOLMES_URL")
     if holmes_url:
-        Handler.investigator = Investigator(holmes_url, Handler.forgejo)
+        Handler.investigator = Investigator(holmes_url, Handler.gitea)
         threading.Thread(target=Handler.investigator.run, daemon=True).start()
     # No Service/remote listener: only chaski in this Pod can reach the consumer.
-    # Serialize writes without blocking health probes on slow Forgejo requests.
+    # Serialize writes without blocking health probes on slow Gitea requests.
     # 8081 belongs to chaski's metrics server.
     with ThreadingHTTPServer(("127.0.0.1", 8082), Handler) as server:
         server.serve_forever()

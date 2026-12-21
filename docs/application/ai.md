@@ -27,7 +27,7 @@ flowchart TB
         VMCP-SEARCH["search<br/>(3 servers: web/news/docs)"]
         VMCP-CLUSTER["cluster<br/>(6 servers: monitoring/k8s)"]
         VMCP-GITHUBRO["github-ro<br/>(1 server: read-only code)"]
-        VMCP-AGENT["agent<br/>(tickets unavailable)"]
+        VMCP-AGENT["agent<br/>(1 server: Gitea)"]
         VMCP-BROWSER["browser<br/>(1 server: Playwright)"]
         VMCP-GITHUBPR["github-pr<br/>(1 server: branch/commit/PR)"]
     end
@@ -150,7 +150,7 @@ the canonical `/mcp` upstream):
 | `/mcp/search`  | `vmcp-search` | firecrawl, context7, trendradar                               | `mcp_search`                   | open-webui |
 | `/mcp/cluster` | `vmcp-cluster`| kubernetes, fluxcd, victoria-logs/-metrics/-traces   | `mcp_cluster`                  | none in-cluster (operator key) |
 | `/mcp/github-ro` | `vmcp-github-ro` | github-ro (read-only mode + lockdown; repos/issues/pull_requests) | `mcp_github_ro`            | none in-cluster (operator key) |
-| `/mcp/agent`   | `vmcp-agent`  | ticket tools unavailable                                      | `mcp_agent`                    | external operator agents only |
+| `/mcp/agent`   | `vmcp-agent`  | Gitea (ticket RW)                                           | `mcp_agent`                    | external operator agents only |
 | `/mcp/browser` | `vmcp-browser`| playwright (Chromium via pod-local CDP proxy)                 | `mcp_browser`                  | none (reserved)                    |
 | `/mcp/github-pr` | `vmcp-github-pr` | github-pr (branch/commit/create PR, no merge)              | `mcp_github_pr`                | none (reserved)                    |
 
@@ -173,13 +173,10 @@ new permission class; a new server joins the matching existing group.
 **Tool filtering** lives at the gateway (`backend.mcp.authorization` CEL,
 Allow = default-deny; `config/mcp/filters.yaml`), not toolhive — toolhive's
 filter middleware is broken for vmcp Modern backends (SEP-2322 envelope
-loss, 2026-10-10). Only servers without an upstream token boundary are
-CEL-filtered (firecrawl, trendradar, victoria-logs, victoria-metrics, and
-prefix-allowed victoria-traces); github,
-the ticket adapter, kubernetes and fluxcd are bounded by their upstream tokens/SAs and
-full-allowed by prefix. Allowlists are version-tracked: each filtered
-server's `mcpserver.yaml` names the image tag the tool names were
-enumerated from (live, 2026-10-20) — re-verify whenever that image tag changes.
+loss). The search, cluster and agent tiers use tool allowlists alongside
+upstream token and service-account permissions. The agent tier also checks
+consolidated Gitea methods on `tools/call`. Recheck the tool names and method
+arguments whenever a filtered server image changes.
 This requires the vmcp **optimizer to stay off**: it masks real tool names
 behind `find_tool`/`call_tool` meta-tools that gateway authorization cannot
 see through (removed 2026-10; also dropped the vmcp embeddings dependency).
@@ -195,7 +192,7 @@ newest call fingerprint: historical retry triads cannot deny new tools or
 arguments, while identical retries still block. This prevents denied attempts
 from permanently locking a trace. Scope decision (2026-10-20): search is
 the tier where untrusted web content reaches an unguarded lane (any `uncensored`- or `persona`-lane consumer). The ExtMCP sidecar additionally scans MCP tool content
-because ticket bodies carry alert/log-derived (untrusted) strings.
+because Gitea ticket bodies carry alert/log-derived (untrusted) strings.
 DSH Web now uses only the unguarded `uncensored` lane or direct DeepSeek and
 the search/cluster tiers; those LLM calls are not covered by the agent
 promptGuard. The browser and github-pr tiers have no current consumer. The
@@ -347,10 +344,24 @@ The smart-home control server is archived with the smart-home stack under the
 
 #### agent (operator agents only)
 
-`/mcp/agent` has no working ticket backend during the NAS cutover. A healthy
-MCP pod or a successful tool listing does not establish ticket access.
-Resume operations only after an authenticated read of a private issue in
-`homelab-tickets` on the [NAS Gitea service](monitoring.md#robusta).
+| Server       | Transport             | Notes                                       |
+| ------------ | --------------------- | ------------------------------------------- |
+| Gitea        | Streamable HTTP :8080 | `mcp-gitea` connects to the [NAS server](catalog.md#nas-compose-services) at `http://nas.homelab.internal:9003`. |
+
+vMCP injects `gitea.pat_tickets` as a bearer only on requests to `mcp-gitea`.
+The server uses that credential to access the private tickets repository.
+HTTP exposes the token in transit; this is an accepted risk on the trusted
+LAN only. A successful tool listing does not verify access to private issues.
+
+The official Gitea MCP server exposes `list_issues`, `issue_read`, `issue_write`,
+`label_read` and `search_issues`. The `/mcp/agent` gateway accepts only these
+`mcp-gitea_` tools. Its request guardrail limits repository operations to
+`soulwhisper/homelab-tickets`: read issues, comments and labels, update issues,
+add or edit comments, and add or remove issue labels. Search is owner-wide;
+use a dedicated account with access only to the ticket repository. Issue
+creation, comment deletion, attachments, repository administration and Actions
+dispatch are not operator MCP operations. Callers must go through the gateway,
+not directly to the internal vMCP service.
 
 #### browser (no current consumer)
 
@@ -398,10 +409,11 @@ Frigate is the 24/7 trigger layer AND the event describer: 0.18 native GenAI (`o
 ### Multica
 
 - **Runs on the NAS** through doco-cd: backend/API and daemon connections use `http://nas.homelab.internal:9400`; the Web UI uses `http://nas.homelab.internal:9401`. Both ports are intentionally published on all NAS interfaces for the trusted homelab VLAN, with no public ingress; internet exposure requires an HTTPS reverse proxy or tunnel. The nix-ops runtime connects outbound to the backend and exposes no listener.
-- Backend, frontend, and CLI release `v0.15.0` are aligned. PostgreSQL uses pgvector's PG17 image, pinned by digest. Redis, collab, and server-side LLM helpers remain disabled.
+- Keep the CLI aligned with the [backend and web release](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/synology/multica/docker-compose.yml). PostgreSQL uses pgvector's PG17 image, pinned by digest. Redis, collab, and server-side LLM helpers remain disabled.
 - Database credentials live in `postgres.sops.env`; backend authentication, VCS token encryption, SMTP, and Feishu credential encryption secrets live separately in `multica.sops.env`. SMTP senders must permit account/password authentication inside TLS and allow the account to send as `SMTP_FROM_EMAIL`; OAuth2-only senders such as Outlook.com are unsuitable. Without SMTP, sign-in verification codes are read from backend logs. `/readyz` verifies both database connectivity and completed migrations.
 - GitHub agent operations use repository-scoped fine-grained tokens on the runtime. GitHub App integration is disabled because its OAuth callback and public webhook requirements do not fit this LAN-only deployment; no `GITHUB_APP_*` variables are configured.
-- Self-hosted Git operations and webhook delivery are unavailable during the cutover. Reconnect Multica to the same NAS Gitea service as the ticket consumers. `MULTICA_VCS_SECRET_KEY` must be a single-line base64-encoded 32-byte key without a trailing newline.
+- Multica connects to Gitea at `http://nas.homelab.internal:9003`. To reach each other across Compose networks, Gitea and the Multica backend resolve `nas.homelab.internal` through Docker's `host-gateway`. Gitea's strict egress policy allows webhooks through that gateway only to the Multica API on port `9400`. LAN and Kubernetes clients still use `10.10.0.100`. See the [Gitea service requirements](https://github.com/soulwhisper/home-ops/blob/main/infrastructure/gitea/README.md#service-requirements) before changing the Docker gateway.
+- `MULTICA_VCS_SECRET_KEY` must be a single-line base64-encoded 32-byte key without a trailing newline.
 - PostgreSQL, uploads, and backups live under `/volume3/docker/multica`. `backup-init` completes a fresh database dump before backend migrations can start, and the daily sidecar retains dumps for seven days. Uploads remain on the NAS backup destination under its existing snapshot/backup policy; the Multica sidecar does not duplicate them into another archive.
 
 ### Hindsight

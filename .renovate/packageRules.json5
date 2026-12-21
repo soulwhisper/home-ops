@@ -50,11 +50,5 @@
       separateMajorMinor: true,
       separateMinorPatch: true,
     },
-    {
-      description: "forgejo-mcp tags are tracked from the GitHub mirror; the image registry's tag API does not reliably answer lookups",
-      matchDatasources: ["docker"],
-      matchPackageNames: ["git.b4mad.industries/agentic-forges/forgejo-mcp"],
-      enabled: false,
-    },
   ],
 }

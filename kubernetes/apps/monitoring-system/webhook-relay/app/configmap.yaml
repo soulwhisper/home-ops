@@ -13,9 +13,9 @@ data:
         apprise:
           url: 'feishu://{{ env "FEISHU_TOKEN" }}'
       # Serialized, repo-backed dedupe: chaski sends findings to the local
-      # consumer; only that consumer holds the Forgejo PAT and calls the NAS.
+      # consumer; only that consumer holds the Gitea PAT and calls the NAS.
       # NAS HTTP is an accepted wired-LAN risk, not transport encryption.
-      forgejo-tickets:
+      gitea-tickets:
         http:
           url: http://127.0.0.1:8082/findings
           timeout: 120s
@@ -92,7 +92,7 @@ data:
       robusta-tickets:
         whenExpr: 'payload.source == "PROMETHEUS" && payload.severity in ["MEDIUM", "HIGH"]'
         target:
-          - forgejo-tickets
+          - gitea-tickets
         message: '{{ .payload | toJSON }}'
       # authentik system notifications (blueprints/core/notifications.yaml)
       authentik:

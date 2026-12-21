@@ -111,8 +111,8 @@ spec:
               tag: v1.31.3
             command: ["python", "/scripts/krr_report.py"]
             env:
-              - name: FORGEJO_REPO_URL
-                value: "http://10.10.0.100:9003/api/v1/repos/soulwhisper/homelab-tickets"
+              - name: GITEA_REPO_URL
+                value: "http://nas.homelab.internal:9003/api/v1/repos/soulwhisper/homelab-tickets"
               - name: PROMETHEUS_URL
                 value: "http://vmsingle-victoria-metrics-cluster.monitoring-system.svc.cluster.local:8428"
               - name: KRR_NAMESPACES
@@ -121,11 +121,11 @@ spec:
                 value: "main"
               - name: TZ
                 value: "Asia/Shanghai"
-              - name: FORGEJO_TOKEN
+              - name: GITEA_TOKEN
                 valueFrom:
                   secretKeyRef:
                     name: webhook-relay
-                    key: FORGEJO_TICKETS_TOKEN
+                    key: GITEA_TICKETS_TOKEN
             resources:
               requests:
                 cpu: 100m

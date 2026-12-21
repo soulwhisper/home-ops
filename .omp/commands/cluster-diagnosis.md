@@ -10,8 +10,8 @@ Perform a read-only diagnosis of the live cluster. Do not edit cluster resources
 
 1. Read `skill://homelab-gitops` and `skill://homelab-tickets` first and follow their lifecycle and acceptance rules.
 2. Read `.mise.toml` and `infrastructure/talos/version.yaml`. Confirm `kubectl config current-context` before collecting evidence.
-3. Set `F="${FORGEJO_URL:-http://nas.homelab.internal:9003}/api/v1/repos/${TICKETS_REPO:-soulwhisper/homelab-tickets}"` and `TOKEN_FILE="${FORGEJO_TOKEN_FILE:-$HOME/forgejo_tickets.key}"`. These are environment defaults, not a second hardcoded repository or credential path.
-4. **Recall before diagnosing**: search matching Forgejo tickets and the `homelab-tickets` repo's `learnings/` (via `$F/contents/learnings`) for the same alert, resource, and root-cause class. Record whether this is a recurrence, the prior fix and verification, and any lesson that changes the current runbook. Report recurrence evidence only; `cluster-aiops` decides whether to append a keyed recurrence comment to the existing lesson's source ticket.
+3. Set `F="${GITEA_URL:-http://nas.homelab.internal:9003}/api/v1/repos/${TICKETS_REPO:-soulwhisper/homelab-tickets}"` and `TOKEN_FILE="${GITEA_TOKEN_FILE:-$HOME/gitea_tickets.key}"`. These are environment defaults, not a second hardcoded repository or credential path.
+4. **Recall before diagnosing**: search matching Gitea tickets and the `homelab-tickets` repo's `learnings/` (via `$F/contents/learnings`) for the same alert, resource, and root-cause class. Record whether this is a recurrence, the prior fix and verification, and any lesson that changes the current runbook. Report recurrence evidence only; `cluster-aiops` decides whether to append a keyed recurrence comment to the existing lesson's source ticket.
 5. Keep all queries bounded. Redact credentials, tokens, private keys, and Secret values. Do not dump complete logs or configuration payloads.
 
 ## Evidence collection
@@ -37,11 +37,11 @@ Perform a read-only diagnosis of the live cluster. Do not edit cluster resources
    - When a tracing backend is available, query relevant error/latency traces by service and operation. Otherwise use events, conditions, and state transitions as the trace evidence and state that no trace backend was verified.
 
 5. **Recent alerts**
-   - Query Alertmanager for active, silenced, and inhibited alerts. Use vmsingle's retained `ALERTS` history for recently resolved/firing transitions and corroborate them with Forgejo ticket timelines; do not use Alertmanager as the historical source.
+   - Query Alertmanager for active, silenced, and inhibited alerts. Use vmsingle's retained `ALERTS` history for recently resolved/firing transitions and corroborate them with Gitea ticket timelines; do not use Alertmanager as the historical source.
    - Never treat silence, inhibition, or an empty Alertmanager result as proof of healing.
 
-6. **Forgejo tickets**
-   - List open issues and inspect relevant comments/timelines. Use the public read-only API when possible; when authentication is required, load the token with `tr -d '[:space:]' < "${FORGEJO_TOKEN_FILE:-$HOME/forgejo_tickets.key}"` without printing it, using the skill's 1Password fallback only when no key file is readable.
+6. **Gitea tickets**
+   - List open issues and inspect relevant comments/timelines. Use the public read-only API when possible; when authentication is required, load the token with `tr -d '[:space:]' < "${GITEA_TOKEN_FILE:-$HOME/gitea_tickets.key}"` without printing it, using the skill's 1Password fallback only when no key file is readable.
    - Correlate related tickets and likely duplicate root causes. Do not create, modify, assign, or close tickets during diagnosis.
 
 7. **AI-ops control plane and recovery evidence**

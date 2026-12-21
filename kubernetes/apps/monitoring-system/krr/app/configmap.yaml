@@ -15,8 +15,8 @@ data:
     import urllib.request
     from datetime import datetime, timezone
 
-    REPO_URL = os.environ["FORGEJO_REPO_URL"].rstrip("/")
-    TOKEN = os.environ["FORGEJO_TOKEN"]
+    REPO_URL = os.environ["GITEA_REPO_URL"].rstrip("/")
+    TOKEN = os.environ["GITEA_TOKEN"]
     PROM_URL = os.environ["PROMETHEUS_URL"]
     CLUSTER = os.environ.get("CLUSTER_NAME", "main")
     NAMESPACES = os.environ.get("KRR_NAMESPACES", "(selfhosted|servitor)-apps")
@@ -55,10 +55,10 @@ data:
         issue = find_report_issue()
         if issue:
             api(f"/issues/{issue['number']}/comments", "POST", {"body": markdown})
-            print(f"Report posted to Forgejo issue {issue['number']}")
+            print(f"Report posted to Gitea issue {issue['number']}")
         else:
             created = api("/issues", "POST", {"title": TITLE, "body": markdown})
-            print(f"Report created Forgejo issue {created.get('number')}")
+            print(f"Report created Gitea issue {created.get('number')}")
 
     def run_krr():
         cmd = [

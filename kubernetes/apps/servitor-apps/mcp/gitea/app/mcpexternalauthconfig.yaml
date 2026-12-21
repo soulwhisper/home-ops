@@ -1,12 +1,11 @@
 ---
 # yaml-language-server: $schema=https://soulwhisper.github.io/k8s-schemas/toolhive.stacklok.dev/mcpexternalauthconfig_v1beta1.json
-# forgejo-mcp requires a per-request bearer token (--token); the vMCP health
-# check and data plane present none -> backend permanently unhealthy (401).
-# Referenced by VirtualMCPServer/agent spec.outgoingAuth.backends.
+# VirtualMCPServer/agent injects the bearer only on requests to mcp-gitea.
+# Tool discovery can succeed anonymously, but private ticket calls need the PAT.
 apiVersion: toolhive.stacklok.dev/v1beta1
 kind: MCPExternalAuthConfig
 metadata:
-  name: &name mcp-forgejo
+  name: &name mcp-gitea
 spec:
   type: headerInjection
   headerInjection:
