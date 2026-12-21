@@ -230,7 +230,7 @@ The two kgateway gateways use the `kgateway` GatewayClass with TLS termination v
 | ------------- | -------------------------------------- |
 | `/mcp/search` | search (open-webui: web/news/code)      |
 | `/mcp/cluster`| cluster read-only (no in-cluster consumer; operator key) |
-| `/mcp/agent`  | external operator agents (Forgejo RW)   |
+| `/mcp/agent`  | external operators ([ticket tools unavailable](../application/ai.md#agent-operator-agents-only)) |
 
 The search + agent tiers carry the mcp-guardrails ExtMCP sidecar (FailClosed) — untrusted web content feeding an unguarded LLM lane, and operator agents reading alert-derived ticket content; cluster relies on guarded lanes + CEL allowlists + token/SA boundaries. Tool allowlists are enforced per tier via `backend.mcp.authorization` CEL (`config/mcp/filters.yaml`). The `persona` MCP tier is retired with hindsight (2026-11): its bank is called directly at `http://nas.homelab.internal:8888/mcp/persona`.
 

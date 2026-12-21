@@ -1,16 +1,18 @@
-# Forgejo ai-ops ticket layer (GitOps-tracked)
+# AI-ops ticket sources
 
-Truth for the **static content** of the `homelab-tickets` repo on Forgejo
-(`nas.homelab.internal:9003`). Two kinds of files live here:
+This directory owns only the **static content** of `homelab-tickets`.
+The only ticket backend is the NAS Gitea service at
+`http://nas.homelab.internal:9003` (`10.10.0.100`). During the cutover,
+keep sync and dispatch paused. Do not provision a separate server or runner.
 
 | Dir | Syncs to | Content |
 |---|---|---|
-| `skills/` | `homelab-tickets/skills/` | Instructions for the lesson-writing agent invoked by Forgejo Actions on the runner, including shared ticket conventions and acceptance criteria |
+| `skills/` | `homelab-tickets/skills/` | Instructions for the lesson-writing agent, including shared ticket conventions and acceptance criteria |
 | `workflows/` | `homelab-tickets/.forgejo/workflows/` | Repo workflows (manual dispatch only — no cron, no auto-fixers) |
 
-**Not tracked here** (by design): the tickets themselves (Forgejo issues) and
-`learnings/` (agent-written memories). Those are data; they live and die in
-the tickets repo and are covered by NAS backup, never by this repository.
+**Not tracked here** (by design): the issues themselves and
+`learnings/` (agent-written memories). Back up the database and
+repository data together. Syncing these files cannot recover either.
 
 Ticket intake is implemented by the webhook-relay's single, serialized consumer
 (`kubernetes/apps/monitoring-system/webhook-relay/app/ticket_consumer.py`), not a
@@ -19,19 +21,15 @@ CI tests here; the tickets repo only holds static docs and workflows. Durable
 incident/event markers provide indexed (search-hint, full-scan fallback)
 lookup and replay suppression. Human merge and failure intervention remain required. Closure and lessons dispatch may be manual or evidence-gated through an explicitly merged post-merge plan; no autonomous fixer or complete API audit history is implied.
 
-## Sync
+## Sync and lesson recovery
 
-This repo is the source of truth; after editing `skills/` or `workflows/`, run
-`just forgejo sync`. It mirrors both dirs into the tickets repo (`skills/`,
-`.forgejo/workflows/`) and pushes one commit, authenticating with
-`$FORGEJO_TOKEN_FILE` (default `~/forgejo_tickets.key`) or 1Password
-`forgejo.pat_tickets`. GitHub CI cannot reach the intranet NAS, so sync is an
-operator step. The tickets repo also tracks `learnings/` — written by the
-lessons workflow, never by sync; the recipe does not touch it.
+Keep existing issue and repository data for recovery. The legacy sync
+recipe and workflow path are not migration tools. When the Gitea clients
+and repository are ready, use the matching sync recipe for `skills/` and
+`workflows/` only. Never overwrite `learnings/`.
 
 The lessons workflow needs two repository Actions secrets in the tickets repo:
-`TICKETS_TOKEN` (`pat_tickets`; Forgejo reserves the `FORGEJO_`/`GITEA_`
-prefixes) and `LLM_API_KEY` (`agentgateway.llm_agent`). `TICKETS_TOKEN` must
+`TICKETS_TOKEN` and `LLM_API_KEY` (`agentgateway.llm_agent`). `TICKETS_TOKEN` must
 permit issue reads, Actions run/job reads, source-ticket comment writes, and Git pushes. For a keyed
 supervised dispatch, ordinary lesson success requires the pushed Git file's
 exact `aiops_action` **and** `aiops_run` frontmatter. `NO_LESSON` success
@@ -79,37 +77,3 @@ applicable. Manual `NO_LESSON` is logs-only, has no keyed `DONE` guarantee, and
 must not be automatically redispatched. See `skills/lessons.md` for the
 artifact contract and the `homelab-tickets` operator skill for dispatch
 recovery and recall.
-
-## Runner
-
-The actions runner that executes these workflows is deployed on the NAS via
-doco-cd as part of `infrastructure/synology/forgejo/`. The Forgejo service owns
-the `nas.homelab.internal` Compose network alias so the runner and its job
-containers reach it directly without routing through the NAS LAN address.
-The live `register` flow never completed on the NAS, so the pre-registered runner
-identity (`FORGEJO_RUNNER_UUID`/`FORGEJO_RUNNER_TOKEN`) lives in
-`forgejo-runner.sops.env` (age key: doco-cd's NAS-side `sops_token`); the
-compose command writes `/data/.runner` from it on every start — git is the
-source of truth. If Forgejo's DB is rebuilt, re-register a runner and update
-the sops file. NAS HTTP and the Docker socket's host-control privilege
-remain explicit accepted risks; a read-only socket mount is not isolation.
-
-The container explicitly runs as root for NAS socket/data access; only trusted,
-operator-authored workflows belong on it. The Forgejo MCP allowlist permits
-ticket writes and repository reads, not workflow changes or dispatch, despite
-the shared PAT's repository-write scope for the manual lessons workflow.
-
-## Access paths
-
-- **Canonical/direct: `http://10.10.0.100:9003`** — always served by the NAS.
-  Cluster consumers (webhook-relay, KRR, mcp-forgejo) and both Homepage
-  instances use this endpoint; no cluster gateway is required.
-- **NAS alias: `http://nas.homelab.internal:9003`** — used by the runner and
-  other NAS-side flows through the Compose network. Doco-cd and lesson
-  workflows stay on the NAS regardless of cluster state.
-- SSH clones: `SSH_DOMAIN=nas.homelab.internal` on port 9004.
-- **Login**: local Forgejo accounts only. The `git.noirprime.com` gateway and
-  Authentik OIDC blueprint are archived. Local admin remains the break-glass
-  account. [Gateway and OIDC recovery steps](../../.archived/kubernetes/networking/forgejo-proxy/README.md)
-  cover the manifests, DNS, Authentik mounts, and authentication-source
-  restoration.
