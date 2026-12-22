@@ -4,7 +4,7 @@
 
 services:
   app:
-    image: ghcr.io/kimdre/doco-cd:0.143.0
+    image: ghcr.io/kimdre/doco-cd:0.144.0
     container_name: doco-cd
     restart: unless-stopped
     environment:
