@@ -635,11 +635,13 @@ monitoring control planes, shared components, and servitor applications remain
 manual. Flux reconciles all merged changes. Revert the relevant PR to roll back
 an automatic update, then reconcile the root Flux Kustomization once.
 
-Tuppr reads the committed plans and applies them during its configured
-maintenance windows. The separate `infrastructure/talos/version.yaml` pins feed
-`just talos generate` and `just talos image`; Tuppr does not read that file, so
-both locations remain scanned and manually reviewed. The `.mise.toml` talosctl
-pin is also manual so its major.minor version stays aligned with the cluster.
+Renovate groups available updates to `talosctl` in `.mise.toml`, the Talos
+version in `infrastructure/talos/version.yaml`, and the Tuppr `TalosUpgrade`
+plan for manual review. Patch, minor, and major updates get separate PRs.
+Check that all three pins target the same release before merging.
+`just talos generate` and `just talos image` read `version.yaml`. Tuppr reads
+the committed plans and starts node upgrades during its maintenance windows,
+so the local CLI can be ahead of the running nodes until rollout completes.
 
 CI proves rendering, schema validity, and image availability; it does not prove
 runtime health. Monitor automatic rollouts, especially stateful applications in
