@@ -10,7 +10,7 @@ services:
 
   # meshcentral listens on port 4433 (AMT) and 444 (https)
   meshcentral:
-    image: "ghcr.io/ylianst/meshcentral:1.3.2"
+    image: "ghcr.io/ylianst/meshcentral:1.3.3"
     container_name: "meshcentral"
     restart: "unless-stopped"
     network_mode: "host"
