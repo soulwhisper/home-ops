@@ -16,10 +16,10 @@
     {
       description: "Talos Group",
       groupName: "Talos",
-      matchDatasources: ["github-releases"],
-      matchPackageNames: [
-        "/\\/talos$/",
-      ],
+      matchDatasources: ["github-releases", "github-tags"],
+      matchPackageNames: ["siderolabs/talos"],
+      separateMajorMinor: true,
+      separateMinorPatch: true,
       group: {
         commitMessageTopic: "{{{groupName}}} group",
       },
