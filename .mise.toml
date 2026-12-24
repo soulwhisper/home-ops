@@ -16,7 +16,7 @@ ROOK_CLUSTER_NAMESPACE = "storage-system"
 # renovate: datasource=github-releases depName=siderolabs/talos
 talosctl = "1.14.9"
 prek = "latest"
-"github:home-operations/flate" = "0.8.2"
+"github:home-operations/flate" = "0.8.3"
 "github:DNSControl/dnscontrol" = "5.13.0"
 # github actions
 helmfile = "1.9.0"
