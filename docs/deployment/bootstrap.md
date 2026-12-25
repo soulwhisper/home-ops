@@ -157,34 +157,21 @@ just talos apply exarch-01
 
 ### Phase 4: Kubernetes Bootstrap
 
-The `just talos _bootstrap_k8s` recipe runs:
+`just talos _bootstrap_k8s` checks the running services on every configured
+control-plane endpoint. If any node already runs etcd, the recipe skips the
+bootstrap request and checks that node's health. It never treats a failed
+or incomplete service query as evidence that etcd is absent.
 
-1. **Etcd health check**: queries a random control-plane endpoint for etcd's
-   running state. If etcd is already running, the bootstrap is skipped — the
-   cluster has been bootstrapped previously.
+If no node runs etcd, the recipe sends `talosctl bootstrap` to the first
+configured endpoint. A successful exit needs no output. `AlreadyExists`
+also stops further requests, but does not prove etcd is healthy. The recipe
+rechecks all nodes before retrying an incomplete query or a bootstrap
+precondition failure, with up to 12 attempts spaced 5 seconds apart.
+Other errors stop the recipe. If a request timed out, check etcd on the
+target before retrying.
 
-2. **Bootstrap command**: sends `talosctl bootstrap` with retry logic:
-
-   | Behavior | Detail |
-   |----------|--------|
-   | Retry count | 12 attempts |
-   | Retry interval | 5 seconds |
-   | Success condition | Response contains `AlreadyExists` or `No error` |
-
-3. **Etcd ready wait**: after the bootstrap command succeeds, polls etcd every
-   5 seconds for up to 5 minutes (60 checks) until it reports `running: true`.
-
-```shell
-# Bootstrap check flow:
-etcd running? ──yes──> skip (already bootstrapped)
-     │
-     no
-     │
-     ▼
-send bootstrap ──retry×12──> etcd ready? ──retry×60──> done
-```
-
-Once etcd is running, fetch the kubeconfig:
+In all cases, the recipe waits up to five minutes for the selected node to
+report etcd running with a known, healthy status before fetching the kubeconfig:
 
 ```shell
 just talos kubeconfig

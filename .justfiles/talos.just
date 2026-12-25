@@ -227,34 +227,52 @@ _bootstrap_talos mode *targets:
 [doc('Bootstrap K8S')]
 [script]
 _bootstrap_k8s:
-  echo "🔍 Checking if cluster is already bootstrapped..."
-  ETCD_STATUS=$(talosctl -n "{{TALOS_ENDPOINT}}" get service etcd -o json 2>/dev/null | jq -r '.spec.running' || echo "false")
-  if [ "$ETCD_STATUS" == "true" ]; then
-    echo "✅ Etcd is Running. Cluster implies bootstrapped. Skipping."
-    exit 0
-  fi
-  echo "🚀 Etcd is not Running. Sending bootstrap command..."
-  count=0
-  until talosctl -n "{{TALOS_ENDPOINT}}" bootstrap 2>&1 | grep -E "AlreadyExists|No error"; do
-    count=$((count + 1))
-    if [ "$count" -ge 12 ]; then
-      echo "❌ Failed to send bootstrap command after 12 attempts."
+  nodes=$(talosctl config info --output json | jq -er '.endpoints | select(length > 0) | join(",")')
+  node=${nodes%%,*}
+  for attempt in {1..12}; do
+    # Talos lists only running services. Absence is meaningful only after
+    # every control plane answered, including peers that may already run etcd.
+    if ! peer=$(timeout 10s talosctl -n "$nodes" get services -o json | jq -ers --arg nodes "$nodes" '
+      select((map(.node) | unique) == ($nodes | split(",") | sort)) |
+      first(.[] | select(.metadata.id == "etcd") | .node) // ""
+    '); then
+      echo "Incomplete control-plane service list; not sending bootstrap." >&2
+    elif [[ -n "$peer" ]]; then
+      node=$peer
+      echo "etcd is running on $node; skipping bootstrap."
+      break
+    elif output=$(timeout 30s talosctl -n "$node" bootstrap 2>&1); then
+      break
+    else
+      rc=$?
+      case "$output" in
+        *"code = AlreadyExists "*) break ;;
+        *"code = FailedPrecondition "*|*"bootstrap is not allowed during unattended install"*)
+          echo "$output" >&2 ;;
+        *)
+          echo "etcd bootstrap on $node failed (exit $rc): $output" >&2
+          exit "$rc" ;;
+      esac
+    fi
+    if (( attempt == 12 )); then
+      echo "Could not bootstrap etcd after $attempt attempts." >&2
       exit 1
     fi
-    echo "⏳ Retrying bootstrap command (attempt $count/12)..."
     sleep 5
   done
-  echo "⏳ Waiting for etcd to come up..."
-  count=0
-  until [ "$(talosctl -n "{{TALOS_ENDPOINT}}" get service etcd -o json 2>/dev/null | jq -r '.spec.running' || echo "false")" == "true" ]; do
-    count=$((count + 1))
-    if [ "$count" -ge 60 ]; then
-      echo "❌ Etcd did not become ready within 5 minutes."
-      exit 1
+
+  echo "Waiting for healthy etcd on $node..."
+  deadline=$((SECONDS + 300))
+  while (( SECONDS < deadline )); do
+    if timeout 5s talosctl -n "$node" get service etcd -o json |
+      jq -e '.spec | .running == true and .healthy == true and .unknown == false' >/dev/null; then
+      echo "etcd is healthy on $node."
+      exit 0
     fi
     sleep 5
   done
-  echo "✅ Bootstrap successful (etcd is running)."
+  echo "Timed out waiting for healthy etcd on $node." >&2
+  exit 1
 
 [doc('Wait for apiservers to answer /readyz and nodes to register')]
 [script]
