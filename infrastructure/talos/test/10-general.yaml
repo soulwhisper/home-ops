@@ -232,9 +232,10 @@ provisioning:
 machine:
   features:
     nodeAddressSortAlgorithm: v2
-cluster:
-  etcd:
-    extraArgs:
-      quota-backend-bytes: 8589934592
-    advertisedSubnets:
-      - 172.19.82.0/24
+---
+apiVersion: v1alpha1
+kind: EtcdMemberConfig
+extraArgs:
+  quota-backend-bytes: "8589934592"
+advertisedSubnets:
+  - 172.19.82.0/24
