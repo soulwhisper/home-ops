@@ -165,12 +165,13 @@ or incomplete service query as evidence that etcd is absent.
 If no node runs etcd, the recipe sends `talosctl bootstrap` to the first
 configured endpoint. A successful exit needs no output. `AlreadyExists`
 also stops further requests, but does not prove etcd is healthy. The recipe
-rechecks all nodes before retrying an incomplete query or a bootstrap
-precondition failure, with up to 12 attempts spaced 5 seconds apart.
-Other errors stop the recipe. If a request timed out, check etcd on the
-target before retrying.
+rechecks all nodes after an incomplete or timed-out service query or a
+bootstrap precondition failure, with up to 12 attempts spaced 5 seconds apart.
+Other bootstrap errors stop the recipe. If `talosctl bootstrap` itself
+times out, check etcd on the target before retrying the command.
 
-In all cases, the recipe waits up to five minutes for the selected node to
+Whether the recipe skipped bootstrap, received `AlreadyExists`, or sent a
+successful request, it waits up to five minutes for the selected node to
 report etcd running with a known, healthy status before fetching the kubeconfig:
 
 ```shell
