@@ -6,6 +6,8 @@ services:
     container_name: "scrutiny"
     restart: "unless-stopped"
     cap_add: ["SYS_ADMIN", "SYS_RAWIO"]
+    environment:
+      COLLECTOR_HOST_ID: "nas"
     ports:
       - "9204:8080/tcp"
     configs:
