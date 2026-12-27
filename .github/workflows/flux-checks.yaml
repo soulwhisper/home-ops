@@ -72,7 +72,7 @@ jobs:
         if: ${{ needs.filter.outputs.render == 'true' }}
         uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          version: "2026.12.19"
+          version: "2026.12.20"
           install_args: github:home-operations/flate
 
       - name: Run flate test
@@ -144,7 +144,7 @@ jobs:
       - name: Install kubeconform
         uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
         with:
-          version: "2026.12.19"
+          version: "2026.12.20"
           install_args: kubeconform
 
       - name: Validate changed manifests
