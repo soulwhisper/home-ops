@@ -13,8 +13,9 @@ the source of truth for manual (re)deployment and drift reference.
 | `model_settings.json` | `~/.omlx/model_settings.json` | Per-model aliases, TTLs, pinning, and sampling/context overrides |
 
 Intentionally **not** tracked: `stats.json`, `usage.sqlite3`, `logs/`,
-`cache/` (telemetry/runtime state, regenerable), `~/models/*` (weights,
-re-downloadable from Hugging Face — see model ids in `docs/application/ai.md`).
+`cache/` (telemetry/runtime state, regenerable), and `~/models/*` (weights).
+Keep a separate copy of local MLX conversions: downloading the source model
+alone does not restore the converted weights.
 
 ## Shared-memory policy
 
@@ -27,14 +28,15 @@ concurrency setting limits each engine's batch, not all models together.
   (`batch_size=1`) and avoid overlapping it with long LLM prefills.
 - Keep the SSD prefix cache enabled and the RAM hot cache disabled. GDN
   sidecars retain FP32 precision; keep native Qwen ANE prefill disabled. Enable
-  MTP only for Qwen4; other speculative decoding remains disabled.
+  native MTP for the two Qwen4-based chat models only. Do not attach an
+  external VLM or DFlash drafter.
 - Keep every model on demand. Agent and persona unload after twenty idle
   minutes; embedding, reranking, voice, and image unload after five.
 - Default output budgets are 4K globally, 8K for persona, and 4K for agent.
   Client-supplied output limits override these defaults.
-- Preserve the 64K model ceiling for agent and persona; use a 32K client
-  window for ordinary requests. A smaller ceiling does not reduce weight
-  residency.
+- Use a 128K context ceiling for agent and 64K for persona. Prefer a 32K
+  client window for ordinary requests. The two chat models can evict each
+  other under the shared memory guard; allow for cold loads when switching.
 - ComfyUI keeps its five-minute idle unload and disabled previews.
   DynamicVRAM is not active on MPS.
 
@@ -46,10 +48,9 @@ setting or a discovered GGUF model. Neither applies to the models served
 here, so the exported Splash prefill default is inactive. The separate
 `qwen35_ane_prefill_enabled` flag is `false` in every tracked model entry.
 
-The Qwen4 model card requires `trust_remote_code: true` for its bundled
-tokenizer and chat-rendering code, and `mtp_enabled: true` for its preserved
-MTP head. Keep `qwen4_ple_ssd_offload: false` so the PLE n-gram table remains
-resident, matching the model card's tested configuration.
+Both chat models use reviewed local Qwen4 tokenizer and chat-rendering code
+(`trust_remote_code: true`). Keep the agent's PLE n-gram table resident;
+offload the persona table to SSD to reduce memory pressure.
 
 ## Model plan
 
@@ -60,11 +61,21 @@ direct calls.
 | Alias | Role | Studio id | Quant | TTL | Pinned |
 |---|---|---|---|---|---|
 | `embedding` | RAG recall, offline semantic clustering fallback | `qwen3-embedding-0.6b` | 0.6B / MLX | 5m | no |
-| `persona` | RP persona, dialogue, knowledge base | `orion-1.1-26b-a4b` | 26B-A4B / MLX 4bit | 20m | no |
+| `persona` | Roleplay and character dialogue | `liax-kryos-1.1-35b-a3b` | 35B-A3B / MLX oQ4e | 20m | no |
 | `agent` | AI-OPS automation, audits, MCP batches, open chat, and omni tasks | `qwen4-35b-a3b` | 35B-A3B / MLX oQ4e | 20m | no |
 | `reranker` | Rerank and regression checks | `qwen3-reranker-0.6b` | 0.6B / MLX | 5m | no |
 | `voice` | TTS and voice cloning | `voxcpm2` | 2B / MLX 4bit | 5m | no |
 | `image` | Image generation | `qwen-image-2.1` | 7B / int8 safetensors | 5m | no |
+
+Restore `persona` from the local MLX oQ4e conversion of
+[ReXyleria/Liax-Kryos-1.1-35B-A3B](https://huggingface.co/ReXyleria/Liax-Kryos-1.1-35B-A3B/tree/b39442b2f927364f053b9728112a12bcbb3ac3bb).
+Use group size 64, preserve the native MTP head, and keep the tokenizer,
+processor and weight index alongside all seven shards. Do not install the
+BF16 source under the serving ID. Review bundled Python before loading a
+replacement. The model defaults to low reasoning effort and the upstream
+chat sampling settings (temperature 0.8, top-p 0.95, top-k 20, repetition
+penalty 1.05). Clients can override these defaults. `agent` remains the
+server default.
 
 `persona` is served through the agentgateway persona lane. The client-side
 `uncensored` and `omni` lanes use the shared `agent` upstream alias; they have
