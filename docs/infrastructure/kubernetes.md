@@ -297,6 +297,20 @@ This cross-namespace reference is used by 18 application-facing HelmReleases acr
 
 The `flux-repositories` Kustomization is a dependency of `cluster-apps` and registers the shared source. It sets `wait: false`, so this edge does not itself wait for the OCI artifact to become ready; helm-controller resolves chart source readiness.
 
+### Single-writer applications
+
+Home Assistant, Mosquitto, Frigate, Scrypted, Covel, DiceFrame and Firecrawl's
+queue database run as single-replica StatefulSets. A normal Pod replacement
+waits for the old instance to terminate before reusing its ordinal. Clients
+use the existing Service, not per-Pod DNS. Keep the existing PVCs: changing
+to per-ordinal claim templates would disconnect the applications from their
+[storage and backup policies](storage.md).
+
+`Recreate` applies to updates within one controller, not a change of controller
+kind. For a cutover or rollback, scale the outgoing controller to zero first
+and verify that its Pod has stopped before starting the replacement. Never
+force-delete a Pod on an unreachable node while it might still be writing.
+
 ## Kustomize Component System
 
 Eight Kustomize Components encode cross-cutting concerns as reusable building blocks. Applications declare which components they need in their `ks.yaml` — the component injects all required resources automatically.

@@ -403,7 +403,9 @@ Frigate is the 24/7 trigger layer AND the event describer: 0.18 native GenAI (`o
 - 3 containers: api (:3002), nuq-worker (:3006), playwright-service (:3000)
 - `ghcr.io/firecrawl/firecrawl` (api + nuq-worker; playwright-service pinned by digest), sandboxed per ADR-03 (`hostUsers: false` + egress CNP)
 - Network: egress CNP plus default-deny ingress allowing ToolHive MCP and blackbox scrape/search canaries on `firecrawl-app:3002`, kubelet health probes, and internal Firecrawl callers to Playwright on `:3000`; ingress rules enable ingress default-deny, while egress-only selection does not restrict ingress
-- Backed by SearXNG, Dragonfly Redis, nuq-postgres
+- Backed by SearXNG, Dragonfly Redis and nuq-postgres. Only the queue database
+  runs as a [single-writer StatefulSet](../infrastructure/kubernetes.md#single-writer-applications).
+  Its `ceph-cache` volume holds rebuildable queue data, not durable application data.
 - Exposed as MCP server + internal endpoint for open-webui's search tier
 
 ### Multica

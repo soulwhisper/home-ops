@@ -18,6 +18,9 @@ spec:
       automountServiceAccountToken: false
     controllers:
       *name :
+        type: statefulset
+        replicas: 1
+        strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
         pod:
