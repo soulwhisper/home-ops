@@ -1,13 +1,13 @@
 """Preview and publish the private zone without its Kubernetes-owned records."""
 
 import json
-import re
 import subprocess
 import tempfile
 from pathlib import Path
 
 ZONE = "noirprime.com"
 HERE = Path(__file__).resolve().parent
+ADDRESS_TYPES = ("A", "AAAA", "CNAME")
 
 
 def inventory():
@@ -23,7 +23,7 @@ def cleanup_plan(config, rows):
   if prefix != "k8s-int." or not zone["ignore_external_dns"]:
     raise SystemExit("Unexpected ExternalDNS ownership configuration")
 
-  owned = set()
+  markers = set()
   records = {}
   for row in rows:
     fqdn, name, ttl, rrclass, kind, value = row.split("\t")
@@ -36,17 +36,28 @@ def cleanup_plan(config, rows):
       owners = [f for f in fields if f.startswith("external-dns/owner=")]
       if "heritage=external-dns" not in fields or owners != ["external-dns/owner=home-ops"]:
         raise SystemExit(f"Unexpected ownership at {fqdn}; refusing cleanup")
-      owned.add(key)
-      label = name.removeprefix(prefix)
-      typed = re.fullmatch(r"(aaaa|a|cname)[.-](.+)", label)
-      if typed:
-        owned.add((typed[2], typed[1].upper()))
-      elif label and label != "@":
-        # Legacy TXT labels have no record type.
-        owned.update((label, t) for t in ("A", "AAAA", "CNAME"))
+      markers.add(name)
       value = json.dumps(value)
     # DNSControl matches an absence by name and type, not individual values.
     records[key] = dict(name=name, type=kind, ttl=int(ttl), rdata=value)
+
+  # ExternalDNS adds a type and hyphen after the configured prefix. Legacy
+  # markers use the whole hostname, which can itself start with e.g. "a-".
+  owned = set()
+  for marker in markers:
+    owned.add((marker, "TXT"))
+    label = marker.removeprefix(prefix)
+    tag, _, host = label.partition("-")
+    kind = tag.upper()
+    if label == "@" or (kind in ADDRESS_TYPES and host == "@"):
+      raise SystemExit(f"Unexpected apex ownership at {marker}.{ZONE}; refusing cleanup")
+    literal = [(label, t) for t in ADDRESS_TYPES if (label, t) in records]
+    if host and kind in ADDRESS_TYPES and (host, kind) in records:
+      if literal:
+        raise SystemExit(f"Ambiguous ownership at {marker}.{ZONE}; refusing cleanup")
+      owned.add((host, kind))
+    else:
+      owned.update(literal)
 
   static = {(r["name"], r["type"]) for r in zone["records"]}
   # Keep unmarked sets. Static sets are replaced from the DSL, never appended.

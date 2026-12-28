@@ -50,6 +50,11 @@ active names. It publishes the static records from `dnsconfig.js` in the
 same DNSControl run. Unrelated undeclared records are not cleanup targets.
 No Kubernetes API call or controller restart is needed.
 
+The planner checks the full inventory before interpreting ownership. For
+example, `k8s-int.a-api` can mark the A record for `api` or the legacy
+hostname `a-api`. If both exist, cleanup stops. Verify and resolve the
+ownership conflict before trying again.
+
 ExternalDNS republishes active names on its next normal pass. Plan for an
 interruption and negative caching during that interval. Check both PowerDNS
 and the router after the refresh: the two static names must each return only
