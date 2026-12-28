@@ -69,6 +69,8 @@ D("noirprime.com", REG_NONE, DnsProvider(PDNS),
 
   IGNORE_EXTERNAL_DNS("k8s-int."),
   A("derp", "10.10.0.254"),
+  A("dsh", "10.10.0.200"),
+  A("tavern", "10.10.0.200"),
   A("unifi", "10.10.0.200"),
 
   // Mirror Cloudflare's public apex mail records for internal clients.
