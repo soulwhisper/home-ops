@@ -32,6 +32,9 @@ spec:
             # Mosquitto 2.1 default max_packet_size is 2MB.
     controllers:
       *name :
+        type: statefulset
+        replicas: 1
+        strategy: Recreate
         annotations:
           reloader.stakater.com/auto: "true"
         pod:

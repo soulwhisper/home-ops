@@ -18,7 +18,7 @@ back, re-add it to `authentik-blueprints-forward`, and re-add its provider in
 the pod starts:
 
 ```sh
-kubectl -n selfhosted-apps exec deploy/manyfold -- \
+kubectl -n selfhosted-apps exec statefulset/manyfold -- \
   bundle exec /usr/src/app/bin/manyfold libraries create \
     --name=main --path=/libraries/main
 ```
