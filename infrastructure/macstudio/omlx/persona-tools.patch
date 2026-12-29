@@ -1,0 +1,72 @@
+--- a/encoding_qwen4.py
++++ b/encoding_qwen4.py
+@@ -260,5 +260,6 @@
+         add_generation_prompt: bool = False,
+         enable_thinking: bool | None = None,
+         reasoning_effort: ReasoningEffortType = None,
+         preserve_thinking: bool | None = True,
++        tool_call_guidance: bool = False,
+     ) -> list[EncodeSegment]:
+@@ -275,4 +276,11 @@
+-        # reasoning effort instructions in system messages
++        # Keep guidance on the current task, never inside a tool result.
++        tool_user = None
++        if tool_call_guidance and add_generation_prompt and tools_norm:
++            reasoning_effort = "off"
++            tool_user = next(
++                (m for m in reversed(msgs) if m.get("role") == "user"), None
++            )
++
+         effort_instructions = self.REASONING_INSTRUCTIONS.get(reasoning_effort)
+         if effort_instructions is not None:
+             msgs.insert(0, {"role": "system", "content": effort_instructions})
+@@ -297,5 +305,5 @@
+             elif role == "user":
+-                self._render_user(segs, m)
++                self._render_user(segs, m, guide_tools=m is tool_user)
+             elif role == "assistant":
+                 self._render_assistant(segs, m, thinking_off=reasoning_effort == "off")
+             elif role == "tool":
+@@ -382,4 +390,15 @@
+-    def _render_user(self, segs, m):
++    def _render_user(self, segs, m, *, guide_tools=False):
+         self._sp(segs, f"{IM_START}user\n", "user/role")
+         self._render_content(segs, m.get("content"), "user/content", trainable=False)
++        if guide_tools:
++            self._dt(
++                segs,
++                "\n\nIf this task requests or requires a listed function, respond only "
++                "with the appropriate tool calls in the specified format. Follow each "
++                "parameter schema, using valid JSON for arrays and objects. Do not "
++                "write the calls as plain text or repeat completed actions. If no "
++                "further call is needed, respond normally.",
++                "user/tool_guidance",
++                trainable=False,
++            )
+         self._sp(segs, f"{IM_END}\n", "user/role")
+--- a/tokenization_qwen4.py
++++ b/tokenization_qwen4.py
+@@ -313,5 +313,6 @@
+         enable_thinking: bool | None = None,
+         reasoning_effort: Literal["xhigh", "high", "low", "off"] | None = None,
+         preserve_thinking: bool | None = True,
++        tool_call_guidance: bool = False,
+         **kwargs,
+     ):
+@@ -329,6 +330,7 @@
+                 tools=tools,
+                 add_generation_prompt=add_generation_prompt,
+                 enable_thinking=enable_thinking,
+                 reasoning_effort=reasoning_effort,
+                 preserve_thinking=preserve_thinking,
++                tool_call_guidance=tool_call_guidance,
+             )
+--- a/processing_qwen4.py
++++ b/processing_qwen4.py
+@@ -71,5 +71,6 @@
+ _TEMPLATE_KEYS = (
+     "enable_thinking",
+     "reasoning_effort",
+     "preserve_thinking",
++    "tool_call_guidance",
+ )
