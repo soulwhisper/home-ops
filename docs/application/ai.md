@@ -104,9 +104,13 @@ MCP has no open route (see MCP Backend).
 
 Lane-fit guidance: `omni` covers everything fidelity-sensitive: summarization, compression, session search, OCR/vision, plus classification, tagging, title/routing decisions and short structured extraction. `agent` for Hindsight memory and AI-ops automation: alert RCA, ScheduledHealthChecks, MCP batch tool workloads. `persona` for identity-bound RP/persona chat; `uncensored` for open-ended human chat without a fixed persona.
 
-`persona` has its own weights and sampling defaults. The other three chat
-lanes share the `agent` upstream alias but retain separate gateway credentials
-and policies. Switching between the two models can trigger a cold load.
+`persona` has its own weights and sampling defaults. With functions available,
+it disables reasoning and guides the model to use native tool calls rather
+than writing arguments into the reply. This does not enforce `tool_choice` or
+validate arguments. Ordinary chat without tools keeps low reasoning effort.
+The other three chat lanes share the `agent` upstream alias but retain separate
+gateway credentials and policies. Switching between the two models can
+trigger a cold load.
 
 ### Intranet exposure
 

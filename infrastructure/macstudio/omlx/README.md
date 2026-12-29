@@ -11,6 +11,7 @@ the source of truth for manual (re)deployment and drift reference.
 |---|---|---|
 | `settings.json` | `~/.omlx/settings.json` | Sanitized live export of global server settings (credentials replaced with placeholders) |
 | `model_settings.json` | `~/.omlx/model_settings.json` | Per-model aliases, TTLs, pinning, and sampling/context overrides |
+| `persona-tools.patch` | `~/models/liax-kryos-1.1-35b-a3b/` | Tool guidance for the persona model's local Qwen4 renderer |
 
 Intentionally **not** tracked: `stats.json`, `usage.sqlite3`, `logs/`,
 `cache/` (telemetry/runtime state, regenerable), and `~/models/*` (weights).
@@ -82,6 +83,38 @@ server default.
 no separate oMLX model entries. `qwen-image-2.1` is not discovered by oMLX
 0.8.5.
 
+## Persona tool calls
+
+`tool_call_guidance` is a local `persona` template option, not an oMLX
+server setting. When generation has one or more function definitions, the
+renderer turns reasoning off and reminds the model to use native calls and
+typed arguments on the latest user turn. A completed tool result can still
+lead to a normal answer. Requests without tools (including `tool_choice: "none"`)
+keep the normal reasoning setting. This is guidance, not constrained
+decoding: clients must still validate the function name and arguments.
+
+Stage the patch against a private copy of the **unmodified** converted model
+code. Run from this directory on the Mac Studio:
+
+```bash
+persona="$HOME/models/liax-kryos-1.1-35b-a3b"
+patch_file="$PWD/persona-tools.patch"
+stage=$(mktemp -d) || exit 1
+(
+  set -eu
+  cp "$persona"/{encoding,tokenization,processing}_qwen4.py "$stage/"
+  cd "$stage"
+  git apply --check "$patch_file"
+  git apply "$patch_file"
+  python3 -m py_compile *_qwen4.py
+)
+```
+
+Stop on a failed check. Do not reapply the patch to an already patched
+conversion. On replacement, review the new model code and stage the patch
+again. Install all three staged files with mode `0600` alongside the weights
+before enabling the option. Leave the `agent` model and oMLX app untouched.
+
 ## Initial restore
 
 `settings.json` ships with `INJECT_AT_DEPLOY` placeholders, not usable
@@ -143,17 +176,18 @@ expected and is not a separate server service.
 Deployment order:
 
 1. Read the live settings remotely and retain a private, mode-0600 backup of
-   both JSON files on the host. Never copy live credentials into the repository
-   or command arguments.
+   both JSON files on the host. For a persona renderer update, also back up
+   all three original Python files outside the model directory. Never copy
+   live credentials into the repository or command arguments.
 2. Merge the tracked non-secret settings with the live `auth.api_key`,
    `auth.secret_key`, and complete `auth.sub_keys` list. Abort if credentials
    are missing or contain `INJECT_AT_DEPLOY`; do not replace them with tracked
    placeholders. Preserve the tracked authentication enforcement flags.
 3. Parse both candidates before installing either. Write mode-0600 temporary
-   files beside the live files, then atomically replace them. Keep the backups
-   until verification completes.
-4. Drain active requests. A restart interrupts all inference lanes. If the
-   port-8000 listener belongs to an unmanaged shell, terminate only that
+   files beside the live files. Keep the backups until verification completes.
+4. Drain active requests, then atomically replace each changed model file and
+   settings file. A restart interrupts all inference lanes. If the port-8000
+   listener belongs to an unmanaged shell, terminate only that
    verified server process gracefully before starting the desktop-owned
    server. Do not kill every Python process.
 5. Close duplicate desktop application instances, then use its Start/Restart
@@ -177,15 +211,20 @@ Verify ownership as well as health:
 - Authenticated `/health` and `/v1/models` succeed; short inference, embedding,
   and reranking requests work. Test image generation separately in an idle
   window.
+- For `persona`, check a single function with array and object arguments,
+  selection between two functions, a final answer after a tool result, and
+  plain chat with tools disabled. Check the actual streamed `tool_calls`
+  and decoded argument types, not just the HTTP status.
 - Confirm effective scheduler/cache initialization, not just the JSON file.
   Repeat a sufficiently long stable prefix across cache/snapshot boundaries
   and observe actual cache reuse. Check memory pressure, swap growth, and
   prefill rejection while exercising the intended concurrency.
 
-Rollback: stop the desktop-owned server, restore both private backups, and
-restart through the desktop application. Stop deployment if authentication,
-tool calls, or image generation regress, or if memory pressure/swap growth
-worsens. Keep the memory and authentication guards enabled during rollback.
+Rollback: stop the desktop-owned server, restore the saved settings and any
+changed model files together, and restart through the desktop application.
+Stop deployment if authentication, tool calls, or image generation regress,
+or if memory pressure/swap growth worsens. Keep the memory and authentication
+guards enabled during rollback.
 
 ## Sync discipline
 

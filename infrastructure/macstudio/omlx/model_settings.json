@@ -202,7 +202,8 @@
       "repetition_penalty": 1.05,
       "force_sampling": false,
       "chat_template_kwargs": {
-        "reasoning_effort": "low"
+        "reasoning_effort": "low",
+        "tool_call_guidance": true
       },
       "ttl_seconds": 1200,
       "model_alias": "persona",
