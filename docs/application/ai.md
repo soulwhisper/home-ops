@@ -1,7 +1,7 @@
 # AI Infrastructure Summary
-Last updated: 2026-11-02
 
-Source: Flux manifests in `kubernetes/apps/`.
+Sources: Flux manifests in `kubernetes/apps/` and Mac Studio settings in
+`infrastructure/macstudio/omlx/`.
 
 ## Architecture Overview
 
@@ -19,7 +19,7 @@ flowchart TB
     end
 
     subgraph LLM["LLM Providers"]
-        Studio["MacStudio oMLX<br/>Qwen3.8-27B + Ornith-1.5-35B + MiniCPM-o 4.5<br/>(MLX 4bit, 10.10.0.210)"]
+        Studio["MacStudio oMLX<br/>Qwen4-35B-A3B + Liax-Kryos 1.1<br/>(MLX oQ4e, 10.10.0.210)"]
         External["DeepSeek API"]
     end
 
@@ -58,10 +58,10 @@ rules by section name:
 
 | Client model | promptGuard | Backend | Model (studio id) |
 | ------------ | ----------- | ------- | ----------------- |
-| `uncensored` | none (open lane) | `llm-backend-uncensored` | Qwen3.8-27B Uncensored (`qwen3.8-27b`, MLX 4bit) — pure chat only |
-| `persona` | none (open lane) | `llm-backend-persona` | Orion-26B-A4B-v1.1 (`orion-1.1-26b-a4b`, MLX 4bit) — RP/identity-bound chat |
-| `agent` | **guarded** | `llm-backend-agent` | Ornith-1.5-35B (`ornith-1.5-35b-a3b`, MLX 4bit) — AI-ops automation |
-| `omni` | **guarded** | `llm-backend-omni` | MiniCPM-O-4.5 (`minicpm-o-4.5`, text+vision+audio-in) |
+| `uncensored` | none (open lane) | `llm-backend-uncensored` | Qwen4 (`qwen4-35b-a3b`) — open chat |
+| `persona` | none (open lane) | `llm-backend-persona` | Liax-Kryos 1.1 (`liax-kryos-1.1-35b-a3b`) — RP/identity-bound chat |
+| `agent` | **guarded** | `llm-backend-agent` | Qwen4 (`qwen4-35b-a3b`) — AI-ops automation |
+| `omni` | **guarded** | `llm-backend-omni` | Qwen4 (`qwen4-35b-a3b`) — extraction and vision |
 
 Consumer base URLs
 are `.../v1` — OpenAI/litellm clients append `/chat/completions`
@@ -104,7 +104,9 @@ MCP has no open route (see MCP Backend).
 
 Lane-fit guidance: `omni` covers everything fidelity-sensitive: summarization, compression, session search, OCR/vision, plus classification, tagging, title/routing decisions and short structured extraction. `agent` for Hindsight memory and AI-ops automation: alert RCA, ScheduledHealthChecks, MCP batch tool workloads. `persona` for identity-bound RP/persona chat; `uncensored` for open-ended human chat without a fixed persona.
 
-`omni` uses **MiniCPM-O-4.5** (Apache-2.0, 9B omni: Qwen3-8B backbone + vision/audio encoders; OpenCompass 77.6, OCRBench 876) served on the studio (studio id `minicpm-o-4.5`, ~7 GB at MLX 4bit). Firecrawl and trendradar digest use `omni`; Hindsight memory uses `agent`. Not on omni: `agent` (automation main brain), `persona` (identity-bound RP), `uncensored` (open chat), embeddings/reranker (studio ids `qwen3-embedding-0.6b`/`qwen3-reranker-0.6b`). ASR: no deployment — no current consumer; when one appears, pick a lane deliberately.
+`persona` has its own weights and sampling defaults. The other three chat
+lanes share the `agent` upstream alias but retain separate gateway credentials
+and policies. Switching between the two models can trigger a cold load.
 
 ### Intranet exposure
 
@@ -122,11 +124,11 @@ TLS terminates at kgateway (cert-manager `noirprime-com-tls`, wildcard `*.noirpr
 
 | App                  | Lane              | Model              | Notes                                                        |
 | -------------------- | ----------------- | ------------------ | ------------------------------------------------------------ |
-| robusta (holmes)     | `agent`           | Ornith-1.5-35B      | Alert RCA + ScheduledHealthChecks; 32K client context cap bounds oMLX prefill memory; temperature 0.6 per model tuning |
-| hindsight            | `agent`           | Ornith-1.5-35B     | Memory extraction and reflection; embeddings + reranker use their dedicated oMLX aliases |
-| firecrawl            | `omni`            | MiniCPM-o 4.5      | Batch page extraction/summarization                          |
-| trendradar           | `omni`            | MiniCPM-o 4.5      | News digest (`openai/omni`); queryable via the `search` MCP tier |
-| open-webui           | `uncensored`      | Qwen3.8-27B        | Human chat portal; search-tier MCP and OTEL traces |
+| robusta (holmes)     | `agent`           | Qwen4-35B-A3B      | Alert RCA + ScheduledHealthChecks; 32K client context cap bounds oMLX prefill memory; temperature 0.6 per model tuning |
+| hindsight            | `agent`           | Qwen4-35B-A3B      | Memory extraction and reflection; embeddings + reranker use their dedicated oMLX aliases |
+| firecrawl            | `omni`            | Qwen4-35B-A3B      | Batch page extraction/summarization                          |
+| trendradar           | `omni`            | Qwen4-35B-A3B      | News digest (`openai/omni`); queryable via the `search` MCP tier |
+| open-webui           | `uncensored`      | Qwen4-35B-A3B      | Human chat portal; search-tier MCP and OTEL traces |
 
 Archived applications (media, gaming, smart-home and four self-hosted apps) do
 not consume these lanes, and the two DSH apps are archived; their lane
@@ -212,7 +214,7 @@ design of the kubelet path — acceptable, it is RBAC-gated; harden via vmcp
 
 ## LLM Inference — Local
 
-All lanes run on the MacStudio inference host (`uncensored` Qwen3.8-27B, `persona` Orion-26B-A4B-v1.1 4-bit, `agent` Ornith-1.5-35B, `omni` MiniCPM-o 4.5). The in-cluster llama.cpp deployment (`llama-qwen3`) was archived 2026-08-28; its 50Gi CephFS PVC `llama` is retained for manual cleanup. Qwen3.5-4B was retired 2026-09-09 with the `fast`/`memory`/`vision` lane removal.
+All chat lanes run on the Mac Studio inference host. The in-cluster llama.cpp deployment (`llama-qwen3`) was archived 2026-08-28; its 50Gi CephFS PVC `llama` is retained for manual cleanup. Qwen3.5-4B was retired 2026-09-09 with the `fast`/`memory`/`vision` lane removal.
 
 ---
 
@@ -267,7 +269,7 @@ consumers, two cron tickers and two memory stores.
 ### DSH Tavern (archived)
 
 - RP chat portal, image `ghcr.io/soulwhisper/dsh-tavern` (dsh-tavern profile + eco plugins baked). Lives in **servitor-apps**
-- **LLM**: GitOps-managed `persona` gateway lane (`llm_persona`, Orion-26B-A4B-v1.1 4-bit) plus DeepSeek via `DEEPSEEK_API_KEY`; no default model is pinned
+- **LLM**: GitOps-managed `persona` gateway lane (`llm_persona`) plus DeepSeek via `DEEPSEEK_API_KEY`; no default model is pinned
 - **Auth**: Authentik forward-auth at the gateway; the blueprint owns group authorization. The app consumes the stable owner subject from the `app-user` ExternalSecret and no longer references Authentik groups. No startup-token or local-password fallback
 - **Ingress**: `tavern.noirprime.com` via kgateway-internal
 - **Egress**: CiliumNetworkPolicy — agentgateway-proxy:80 (LLM only), world-except-private :443 for direct DeepSeek LLM calls, card/preset fetches and tavern-image backends, kube-dns
@@ -395,7 +397,12 @@ Plain-text pipeline, no extra copies: Obsidian → Dropbox (canonical; its own s
 
 ### Vision alerting (frigate-vision — archived)
 
-Frigate is the 24/7 trigger layer AND the event describer: 0.18 native GenAI (`objects.genai`, multi-frame, per-camera/object prompts) runs on an openai-compatible provider pointed at the `omni` lane (MiniCPM-o 4.5, `descriptions` role). The caption prompt instructs the model to start with a `[low|medium|high]` severity prefix. Frigate config (provider + per-camera GenAI toggle) lives in the Frigate UI/DB — it is not GitOps-managed. `.archived/kubernetes/smarthome/frigate-vision` is a slim forwarder only (python, ConfigMap-mounted): MQTT `frigate/tracked_object_update` (`type: description`) → parse severity prefix → gate on `MIN_SEVERITY` (default medium) → enrich via frigate `GET /api/events/{id}` → hermes webhook `POST :8644/p/ops/webhooks/frigate-alert` (V2 HMAC) — the `ops` profile ingests it as a user message, so the batching brain sees camera events in context with everything else it knows. Webhook route is declared in the GitOps-managed default `config.yaml` (`platforms.webhook.extra.routes`, HMAC secret via `FRIGATE_WEBHOOK_SECRET` in 1Password). The HA `persistent_notification` leg is an HA-side MQTT automation on the same description messages (UI-managed, not GitOps). 1Password additions: `hermes-agent.webhook_secret_frigate`.
+The archived integration used Frigate 0.18 as both trigger and event describer.
+Its native GenAI provider (`objects.genai`, multi-frame, per-camera/object prompts)
+sent `descriptions` requests to the `omni` gateway lane. See [LLM lanes](#llm-lanes)
+for the current backend.
+
+The caption prompt instructs the model to start with a `[low|medium|high]` severity prefix. Frigate config (provider + per-camera GenAI toggle) lives in the Frigate UI/DB — it is not GitOps-managed. `.archived/kubernetes/smarthome/frigate-vision` is a slim forwarder only (python, ConfigMap-mounted): MQTT `frigate/tracked_object_update` (`type: description`) → parse severity prefix → gate on `MIN_SEVERITY` (default medium) → enrich via frigate `GET /api/events/{id}` → hermes webhook `POST :8644/p/ops/webhooks/frigate-alert` (V2 HMAC) — the `ops` profile ingests it as a user message, so the batching brain sees camera events in context with everything else it knows. Webhook route is declared in the GitOps-managed default `config.yaml` (`platforms.webhook.extra.routes`, HMAC secret via `FRIGATE_WEBHOOK_SECRET` in 1Password). The HA `persistent_notification` leg is an HA-side MQTT automation on the same description messages (UI-managed, not GitOps). 1Password additions: `hermes-agent.webhook_secret_frigate`.
 
 ### Firecrawl
 
@@ -425,7 +432,7 @@ Frigate is the 24/7 trigger layer AND the event describer: 0.18 native GenAI (`o
 - Consumers call `http://nas.homelab.internal:8888/mcp/<bank>` directly — hindsight speaks MCP natively, so the toolhive proxy tier that fronted it is archived with the app
 - **Auth**: Bearer on both REST and MCP, via the built-in tenant extension — `HINDSIGHT_API_TENANT_EXTENSION=hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension` plus `HINDSIGHT_API_TENANT_API_KEY` (sops env). Clients send `Authorization: Bearer <key>`; a missing or wrong key is `401`. One key covers both surfaces; there is no per-lane split, so it is shared out of band, not minted per consumer
 - **Defence in depth**: plain HTTP on a shared VLAN, no ingress route, no Authentik in front (the `memory.noirprime.com` forward-auth provider was removed with the app) — keep the NAS firewall rule allowing TCP/8888 only from the cluster node CIDRs (`10.10.0.101-103`)
-- LLM: `omni` alias → **MiniCPM-O-4.5 on the MacStudio** via direct oMLX `http://10.10.0.210:8000/v1/chat/completions`; all three providers use the oMLX server API key in the NAS-side sops env
+- LLM: use the `agent` alias for direct oMLX requests to `http://10.10.0.210:8000/v1/chat/completions`; all three providers use the oMLX server API key in the NAS-side sops env
 - Embeddings: **Qwen3-Embedding-0.6B on the MacStudio** (client alias `embedding`, oMLX id `qwen3-embedding-0.6b`, 1024d) via direct oMLX `http://10.10.0.210:8000/v1/embeddings`
 - Reranker: **Qwen3-Reranker-0.6B on the MacStudio** (client alias `reranker`, Cohere-compatible oMLX id `qwen3-reranker-0.6b`) via direct oMLX `http://10.10.0.210:8000/v1/rerank`
 - Storage: local Postgres on the NAS with pgvector + pgroonga (same custom image as the CNPG cluster, pinned by digest); `shared_preload_libraries=pgroonga_wal_resource_manager` must be set at init
@@ -459,10 +466,9 @@ Frigate is the 24/7 trigger layer AND the event describer: 0.18 native GenAI (`o
 The host-side contract. oMLX discovers models from their **folder name**
 in `~/models/`; `~/.omlx/model_settings.json` assigns each one a
 `model_alias`, the API-visible name. Both the alias and the folder id resolve
-on direct calls, and `/v1/models` lists the alias. Chat lane names
-(`uncensored`/`persona`/`agent`/`omni`) match their aliases, but each backend's
-`openai.model` override still pins the folder id
-(`kubernetes/apps/networking-system/agentgateway/config/llm/`). Media
+on direct calls, and `/v1/models` lists the alias. The chat backends pin
+`openai.model` to `persona` for character chat and `agent` for all other
+chat lanes (`kubernetes/apps/networking-system/agentgateway/config/llm/`). Media
 lanes: clients send `embedding` / `reranker` and the media backends'
 `custom.model` override rewrites them to folder ids; the audio lane is a
 passthrough exception — clients send `voxcpm2` directly. Folder ids are
@@ -475,25 +481,20 @@ per-lane gateway key (`agentgateway` item, `llm_<lane>` fields). The studio
 key is held by the backends and a read-only `blackbox-exporter` copy in
 `monitoring-system` for direct probes; it is not issued to lane consumers.
 
-Alignment table (keep in sync with the bootstrap downloads):
+Studio models and their gateway lanes:
 
 | Order | Lane        | Studio id (folder)       | Model                        | HF source                                   | Format / size   | Served by |
 | ----- | ----------- | ------------------------ | ---------------------------- | ------------------------------------------- | --------------- | --------- |
-| 1     | `uncensored` | `qwen3.8-27b`           | Qwen3.8-27B Uncensored       | `orcarouter/Qwen3.8-27B-Uncensored-MLX`     | MLX 4bit, ~15.7G | oMLX :8000 |
-| 2     | `persona`   | `orion-1.1-26b-a4b`     | Orion-26B-A4B-v1.1          | `ailexleon/Orion-26B-A4B-v1.1-mlx-4Bit`     | MLX 4bit, ~13.9G | oMLX :8000 (`agentgateway-persona-route`) |
-| 3     | `agent`     | `ornith-1.5-35b-a3b`     | Ornith-1.5-35B               | DeepReinforce Ornith-1.5-35B, local MLX 4bit conversion | MLX 4bit, ~19G | oMLX :8000 |
-| 4     | `omni`      | `minicpm-o-4.5`          | MiniCPM-O-4.5                | `mlx-community/MiniCPM-o-4_5-4bit`          | MLX 4bit, ~7G   | oMLX :8000 |
-| 5     | `embedding` | `qwen3-embedding-0.6b`   | Qwen3-Embedding-0.6B (1024d) | `mlx-community/Qwen3-Embedding-0.6B-4bit-DWQ` | MLX, ~1.3G    | oMLX :8000 (`/v1/embeddings`) |
-| 6     | `reranker`  | `qwen3-reranker-0.6b`    | Qwen3-Reranker-0.6B          | `mlx-community/Qwen3-Reranker-0.6B-4bit`    | MLX, ~1.3G      | oMLX :8000 (`/v1/rerank`) |
-| 7     | `audio`     | `voxcpm2`                | VoxCPM2                      | `mlx-community/VoxCPM2-4bit`              | MLX 4bit        | oMLX :8000 (`/v1/audio/speech`) |
+| 1     | `persona`   | `liax-kryos-1.1-35b-a3b` | Liax-Kryos 1.1 35B-A3B | `ReXyleria/Liax-Kryos-1.1-35B-A3B` (local conversion) | MLX oQ4e, 32.8 GiB | oMLX :8000 (`agentgateway-persona-route`) |
+| 2     | `agent`, `uncensored`, `omni` | `qwen4-35b-a3b` | Qwen4-35B-A3B | `OpenUncensored/Qwen4-35B-A3B-Uncensored` (local conversion) | MLX oQ4e, 32.8 GiB | oMLX :8000 |
+| 3     | `embedding` | `qwen3-embedding-0.6b`   | Qwen3-Embedding-0.6B (1024d) | `mlx-community/Qwen3-Embedding-0.6B-4bit-DWQ` | MLX, ~1.3G    | oMLX :8000 (`/v1/embeddings`) |
+| 4     | `reranker`  | `qwen3-reranker-0.6b`    | Qwen3-Reranker-0.6B          | `mlx-community/Qwen3-Reranker-0.6B-4bit`    | MLX, ~1.3G      | oMLX :8000 (`/v1/rerank`) |
+| 5     | `audio`     | `voxcpm2`                | VoxCPM2                      | `mlx-community/VoxCPM2-4bit`              | MLX 4bit        | oMLX :8000 (`/v1/audio/speech`) |
 
-oMLX 0.8.2 serves `uncensored`, `persona`, `agent`, `omni`, `embedding`,
-`reranker`, and `voice` (`voxcpm2`). It does not discover `qwen-image-2.1`.
-`persona` is the renamed 4-bit Orion conversion and has no active consumer.
-
-oMLX reports context windows via `/v1/models`: `uncensored`/`persona`/`agent`
-65536, `omni`/`reranker` 40960, `embedding`/`voice` 32768. DSH provider
-entries declare the matching `contextWindow`. The host `cordis.patch.yml`
+oMLX 0.8.5 reports context windows via `/v1/models`: `persona` 65536,
+`agent` 131072, `reranker` 40960 and `embedding`/`voice` 32768.
+`uncensored` and `omni` are gateway names, not direct oMLX model IDs.
+The host `cordis.patch.yml`
 cannot override the nested `compaction-basic` inside the active agent preset;
 apply the 64K policy in the selected preset (Agent presets UI or a custom
 preset) with `thresholdRatio: 0.75`, `headroomTokens: 8192`,
@@ -509,10 +510,9 @@ when a consumer appears; see Media lanes):
 | ------------------------ | ---------------- | ----------------------------------------- | ------------- |
 | `qwen-image-2.1`         | Qwen-Image 2.1   | `abenzerps/Qwen-Image-2.1-Uncensored-GGUF` (ComfyUI int8 safetensors) | ComfyUI image generation |
 
-Host prerequisites (out of band): models present at `~/models/<folder>`
-with folder names exactly as the Studio id column (bootstrap
-`hf download --local-dir`). (Retired: ComfyUI `image`/`voice` on :8001 —
-see Media lanes.)
+Install the MLX artifacts under `~/models/<folder>` using the exact Studio
+IDs above. For local conversions, restore the converted weights and tokenizer,
+not the upstream BF16 checkpoints. See `infrastructure/macstudio/omlx/README.md`.
 
 ## Non-unified Configuration & TODO
 
@@ -534,10 +534,10 @@ items:
 ```
 /v1/chat/completions  (strict API key)
             │  model:
-            ├─ uncensored   (OPEN)    ─► qwen3.8-27b        ── open-webui
-            ├─ persona      (OPEN)    ─► orion-1.1-26b-a4b
-            ├─ agent        (guarded) ─► ornith-1.5-35b     ── holmes, automation
-            ├─ omni         (guarded) ─► minicpm-o-4.5
+            ├─ uncensored   (OPEN)    ─► agent    ── open-webui
+            ├─ persona      (OPEN)    ─► persona  ── Liax-Kryos 1.1
+            ├─ agent        (guarded) ─► agent    ── holmes, automation
+            ├─ omni         (guarded) ─► agent    ── extraction
 /v1/embeddings /v1/rerank /v1/audio/speech /v1/audio/transcriptions  (media: alias ─► override ─► folder id; audio: direct)
 /v1/models/<model>  (alias or folder id; single-object direct response)
 
