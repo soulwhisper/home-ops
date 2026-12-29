@@ -7,7 +7,7 @@ metadata:
 spec:
   groupRef:
     name: agent
-  image: docker.gitea.com/gitea-mcp-server:1.14.0
+  image: docker.gitea.com/gitea-mcp-server:1.15.0
   transport: streamable-http
   mcpPort: 8080
   # The image uses CMD, not ENTRYPOINT. Keep the executable and HTTP defaults;
