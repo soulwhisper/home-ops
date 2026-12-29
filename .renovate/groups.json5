@@ -195,6 +195,18 @@
       },
     },
     {
+      description: "Gitea Group",
+      groupName: "Gitea",
+      matchDatasources: ["docker"],
+      matchPackageNames: [
+        "/\\/gitea$/",
+        "/\\/gitea-mcp-server$/",
+      ],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
       description: "Multica Group",
       groupName: "Multica",
       matchDatasources: ["docker"],
