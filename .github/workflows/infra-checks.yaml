@@ -33,7 +33,7 @@ jobs:
       - name: Install dnscontrol
         uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f # v5.9.1
         with:
-          version: "2026.12.23"
+          version: "2027.1.1"
           install_args: github:DNSControl/dnscontrol
 
       - name: Run dnscontrol check
@@ -97,7 +97,7 @@ jobs:
       - name: Install talosctl
         uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f # v5.9.1
         with:
-          version: "2026.12.23"
+          version: "2027.1.1"
           install_args: talosctl
 
       - name: Render and validate machineconfigs
