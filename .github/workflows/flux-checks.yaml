@@ -70,7 +70,7 @@ jobs:
 
       - name: Install flate
         if: ${{ needs.filter.outputs.render == 'true' }}
-        uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f # v5.9.1
         with:
           version: "2026.12.23"
           install_args: github:home-operations/flate
@@ -142,7 +142,7 @@ jobs:
           persist-credentials: false
 
       - name: Install kubeconform
-        uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
+        uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f # v5.9.1
         with:
           version: "2026.12.23"
           install_args: kubeconform
